@@ -1,0 +1,30 @@
+# Secrets (passed in when the container starts, never baked into the image)
+.env
+.env.*
+sagemaker_*.json
+**/*.pem
+**/*.key
+
+# Private data
+whatsapp-twin
+**/private_names.txt
+data
+
+# Not needed to run the API
+.git
+.github
+images
+code_snippets
+tests
+**/__pycache__
+**/*.ipynb
+
+# Caches and editor files
+.pytest_cache
+.ruff_cache
+.vscode
+.pre-commit-config.yaml
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml

@@ -123,6 +123,9 @@ celerybeat.pid
 
 # Environments
 .env
+# Other env files (e.g. .env.api with the API's secrets) stay private too; the example has no values.
+.env.*
+!.env.example
 .venv
 env/
 venv/
