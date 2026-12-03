@@ -14,7 +14,12 @@ class LLMInferenceOpenAICompatible(Inference):
     def __init__(self, model_id: str | None = None, api_key: str | None = None, base_url: str | None = None) -> None:
         super().__init__()
         self.model_id = model_id or settings.OPENAI_MODEL_ID
-        self.client = OpenAI(api_key=api_key or settings.OPENAI_API_KEY, base_url=base_url or settings.OPENAI_BASE_URL)
+        self.client = OpenAI(
+            api_key=api_key or settings.OPENAI_API_KEY,
+            base_url=base_url or settings.OPENAI_BASE_URL,
+            timeout=settings.LLM_TIMEOUT,
+            max_retries=settings.LLM_MAX_RETRIES,
+        )
         self.payload: dict = {}
 
     def set_payload(self, inputs: str, parameters: dict | None = None) -> None:

@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str | None = None
     # Any OpenAI-compatible provider, e.g. Cerebras: "https://api.cerebras.ai/v1" (then use its model id and key).
     OPENAI_BASE_URL: str | None = None
+    # Seconds per LLM request. Without it the OpenAI client waits 10 minutes.
+    LLM_TIMEOUT: int = 30
+    # Extra tries after a timeout, 429 or 5xx (the clients default to 2). 1 survives a short hiccup;
+    # each try can take LLM_TIMEOUT, so a hanging LLM costs about 2 x 30 s instead of 3 x 30 s.
+    LLM_MAX_RETRIES: int = 1
+    # Questions per minute from one IP address. Each /rag question makes 3 LLM calls, and Groq's free tier allows
+    # about 8,000 tokens a minute, so a small number keeps one user or bot from using up the quota for everyone.
+    RATE_LIMIT_PER_MINUTE: int = 5
 
     # Huggingface API
     HUGGINGFACE_ACCESS_TOKEN: str | None = None
@@ -42,6 +50,10 @@ class Settings(BaseSettings):
     # MongoDB database
     DATABASE_HOST: str = "mongodb://llm_engineering:llm_engineering@127.0.0.1:27017"
     DATABASE_NAME: str = "twin"
+    # Seconds per database operation. The deployed API sets 5; loading data keeps 30.
+    DATABASE_TIMEOUT: int = 30
+    # Cloud copy (Atlas), used only to load the data. The app reads DATABASE_HOST.
+    ATLAS_DATABASE_HOST: str | None = None
 
     # Qdrant vector database
     USE_QDRANT_CLOUD: bool = False
@@ -50,7 +62,7 @@ class Settings(BaseSettings):
     QDRANT_CLOUD_URL: str = "str"
     QDRANT_APIKEY: str | None = None
     # Seconds per request. Without it the client waits only 5 seconds; creating a collection took 75 seconds
-    # on a busy disk (Docker Desktop on Windows).
+    # on a busy disk (Docker Desktop on Windows). The deployed API only searches, so it sets 5.
     QDRANT_TIMEOUT: int = 120
 
     # AWS Authentication
@@ -80,14 +92,17 @@ class Settings(BaseSettings):
 
     SAGEMAKER_ENDPOINT_CONFIG_INFERENCE: str = "twin"
     SAGEMAKER_ENDPOINT_INFERENCE: str = "twin"
+    # Seconds to wait for the endpoint (SageMaker itself cuts a request at 60).
+    SAGEMAKER_TIMEOUT: int = 60
     # "sagemaker": the deployed fine-tuned twin. "openai_compatible": OPENAI_MODEL_ID via OPENAI_BASE_URL (OpenAI,
     # Cerebras, ...), to run the RAG pipeline before the twin is deployed.
     LLM_INFERENCE_BACKEND: str = "sagemaker"
     TEMPERATURE_INFERENCE: float = 0.01
     TOP_P_INFERENCE: float = 0.9
-    # 150 tokens (about 110 words) cut LinkedIn posts off mid-sentence. 600 still fits the endpoint:
-    # up to MAX_INPUT_LENGTH (2048) prompt tokens + 600 stays under MAX_TOTAL_TOKENS (4096).
-    MAX_NEW_TOKENS_INFERENCE: int = 600
+    # 150 tokens (about 110 words) cut LinkedIn posts off mid-sentence. 600 then cut 3 of 10 RAG answers on Groq,
+    # because gpt-oss spends part of the budget "thinking" first, so 1500 (28 Nov). Still fits the endpoint:
+    # up to MAX_INPUT_LENGTH (2048) prompt tokens + 1500 stays under MAX_TOTAL_TOKENS (4096).
+    MAX_NEW_TOKENS_INFERENCE: int = 1500
 
     # My WhatsApp twin (POST /reply): the system message it was fine-tuned with (SFT notebook). Generation matches the
     # evaluation notebook (greedy, repetition_penalty 1.1, no_repeat_ngram_size 4) except the length: on the CPU

@@ -1,16 +1,21 @@
 from functools import cache
 
+import httpx
+import openai
 import opik
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from loguru import logger
 from opik import opik_context
 from pydantic import BaseModel
+from pymongo.errors import PyMongoError
+from qdrant_client.http.exceptions import ResponseHandlingException
 
 from llm_engineering import settings
 from llm_engineering.application.rag.retriever import ContextRetriever
 from llm_engineering.application.utils import misc
 from llm_engineering.domain.embedded_chunks import EmbeddedChunk
 from llm_engineering.infrastructure.opik_utils import configure_opik
+from llm_engineering.infrastructure.rate_limit import rate_limit
 from llm_engineering.model.inference import (
     InferenceExecutor,
     LLMInferenceOpenAICompatible,
@@ -25,6 +30,27 @@ app = FastAPI()
 # Returned instead of calling the model when retrieval finds nothing: without context the model would answer
 # from memory, which is the problem RAG is there to solve.
 NO_CONTEXT_ANSWER = "I couldn't find anything about this in the knowledge base, so I won't guess."
+
+
+def is_timeout(error: Exception) -> bool:
+    """True when an outside service (LLM, Qdrant, MongoDB, SageMaker) took too long to answer."""
+
+    if isinstance(error, openai.APITimeoutError):
+        return True
+    if isinstance(error, ResponseHandlingException):  # Qdrant wraps the HTTP error
+        return isinstance(error.source, httpx.TimeoutException)
+    if isinstance(error, PyMongoError):
+        return error.timeout
+
+    # botocore may be missing (it is optional), so its errors are matched by name.
+    return type(error).__name__ in {"ReadTimeoutError", "ConnectTimeoutError"}
+
+
+def error_response(error: Exception, detail: str) -> HTTPException:
+    if is_timeout(error):
+        return HTTPException(status_code=504, detail="This took too long. Please try again.")
+
+    return HTTPException(status_code=500, detail=detail)
 
 
 class QueryRequest(BaseModel):
@@ -95,7 +121,7 @@ def rag(query: str) -> str:
 
 # A plain `def`, not `async def`: rag() blocks for seconds (OpenAI, Qdrant, SageMaker). FastAPI runs plain
 # endpoints in a thread pool, so one slow request no longer holds up every other request.
-@app.post("/rag", response_model=QueryResponse)
+@app.post("/rag", response_model=QueryResponse, dependencies=[Depends(rate_limit)])
 def rag_endpoint(request: QueryRequest):
     try:
         answer = rag(query=request.query)
@@ -105,7 +131,7 @@ def rag_endpoint(request: QueryRequest):
         # The details stay in the server log; the caller must not see hosts, URLs or credentials.
         logger.exception("The RAG request failed.")
 
-        raise HTTPException(status_code=500, detail="Internal error while answering the query.") from e
+        raise error_response(e, "Internal error while answering the query.") from e
 
 
 @opik.track
@@ -119,11 +145,11 @@ def twin_reply(message: str) -> str:
     return TwinReplyExecutor(llm, message).execute()
 
 
-@app.post("/reply", response_model=ReplyResponse)
+@app.post("/reply", response_model=ReplyResponse, dependencies=[Depends(rate_limit)])
 def reply_endpoint(request: ReplyRequest):
     try:
         return {"reply": twin_reply(message=request.message)}
     except Exception as e:
         logger.exception("The reply request failed.")
 
-        raise HTTPException(status_code=500, detail="Internal error while replying.") from e
+        raise error_response(e, "Internal error while replying.") from e
