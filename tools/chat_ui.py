@@ -3,10 +3,13 @@
 Usage: poetry run python -m tools.chat_ui  → open http://127.0.0.1:7860
 """
 
+import os
+
 import gradio as gr
 import requests
 
-API_URL = "http://127.0.0.1:8000/rag"
+# Local API by default; set RAG_API_URL to use the deployed one, e.g. https://<app>.modal.run/rag
+API_URL = os.environ.get("RAG_API_URL", "http://127.0.0.1:8000/rag")
 
 EXAMPLES = [
     "What is the FTI architecture?",
