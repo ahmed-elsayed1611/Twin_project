@@ -9,7 +9,6 @@ and embeds tools/reply_filter.py unchanged. Nothing is downloaded: the tokenizer
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 
