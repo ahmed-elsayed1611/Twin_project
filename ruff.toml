@@ -24,3 +24,7 @@ case-sensitive = true
 
 [lint.pydocstyle]
 convention = "google"
+
+[lint.per-file-ignores]
+# Measurement scripts run by hand; printing their results is the point.
+"tools/{collect_faithfulness,faithfulness_judge,injection_test,latency_test,temperature_test}.py" = ["T201"]

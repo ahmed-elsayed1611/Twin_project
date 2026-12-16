@@ -20,7 +20,7 @@ image = (
     .env({"HF_HOME": "/models"})
     # Download the embedder and the reranker once, at build time, so a cold start does not download them.
     .run_commands(
-        "python -c \"from sentence_transformers import SentenceTransformer, CrossEncoder; "
+        'python -c "from sentence_transformers import SentenceTransformer, CrossEncoder; '
         f"SentenceTransformer('{MODELS[0]}'); CrossEncoder('{MODELS[1]}')\""
     )
     .env({"HF_HUB_OFFLINE": "1"})

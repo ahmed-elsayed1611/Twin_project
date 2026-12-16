@@ -29,7 +29,7 @@ def main() -> None:
         context = EmbeddedChunk.to_context(documents)
 
         answer = None
-        for attempt in range(5):  # Groq free tier: 8k tokens/min, so wait and retry on 429
+        for _attempt in range(5):  # Groq free tier: 8k tokens/min, so wait and retry on 429
             try:
                 answer = call_llm_service(query, context)
                 break
