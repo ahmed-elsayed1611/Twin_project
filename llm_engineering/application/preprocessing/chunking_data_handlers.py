@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 from uuid import UUID
 
+from llm_engineering.application.networks import EmbeddingModelSingleton
 from llm_engineering.domain.chunks import ArticleChunk, Chunk, PostChunk, RepositoryChunk
 from llm_engineering.domain.cleaned_documents import (
     CleanedArticleDocument,
@@ -11,10 +12,12 @@ from llm_engineering.domain.cleaned_documents import (
     CleanedRepositoryDocument,
 )
 
-from .operations import chunk_article, chunk_text
+from .operations import chunk_article, chunk_text, count_tokens
 
 CleanedDocumentT = TypeVar("CleanedDocumentT", bound=CleanedDocument)
 ChunkT = TypeVar("ChunkT", bound=Chunk)
+
+embedding_model = EmbeddingModelSingleton()
 
 
 class ChunkingDataHandler(ABC, Generic[CleanedDocumentT, ChunkT]):
@@ -52,7 +55,7 @@ class PostChunkingHandler(ChunkingDataHandler):
         )
 
         for chunk in chunks:
-            chunk_id = hashlib.md5(chunk.encode()).hexdigest()
+            chunk_id = hashlib.md5(f"{data_model.id}:{chunk}".encode()).hexdigest()
             model = PostChunk(
                 id=UUID(chunk_id, version=4),
                 content=chunk,
@@ -71,24 +74,43 @@ class PostChunkingHandler(ChunkingDataHandler):
 class ArticleChunkingHandler(ChunkingDataHandler):
     @property
     def metadata(self) -> dict:
+        # Measured in tokens, so a chunk always fits in the embedding model.
+        # Two tokens are left for the start and end tokens the model adds.
+        max_tokens = embedding_model.max_input_length - 2
+
         return {
-            "min_length": 1000,
-            "max_length": 2000,
+            "min_length": max_tokens // 2,
+            "max_length": max_tokens,
+            "length_unit": "tokens",
         }
 
     def chunk(self, data_model: CleanedArticleDocument) -> list[ArticleChunk]:
         data_models_list = []
 
         cleaned_content = data_model.content
+        title = data_model.title
+
+        # Chunk headers: every chunk starts with the article title, so a chunk from the middle
+        # of an article still says what it is about. The body already starts with the title,
+        # so it is removed there first; otherwise the first chunk would carry it twice.
+        header = f"{title}\n\n" if title else ""
+        if title and cleaned_content.startswith(title):
+            cleaned_content = cleaned_content[len(title) :].lstrip()
+
+        # The header's tokens count toward the model's limit, so the chunks get less room.
         chunks = chunk_article(
-            cleaned_content, min_length=self.metadata["min_length"], max_length=self.metadata["max_length"]
+            cleaned_content,
+            min_length=self.metadata["min_length"],
+            max_length=self.metadata["max_length"] - count_tokens(header),
+            length_function=count_tokens,
         )
 
         for chunk in chunks:
-            chunk_id = hashlib.md5(chunk.encode()).hexdigest()
+            content = header + chunk
+            chunk_id = hashlib.md5(f"{data_model.id}:{content}".encode()).hexdigest()
             model = ArticleChunk(
                 id=UUID(chunk_id, version=4),
-                content=chunk,
+                content=content,
                 platform=data_model.platform,
                 link=data_model.link,
                 document_id=data_model.id,
@@ -118,7 +140,7 @@ class RepositoryChunkingHandler(ChunkingDataHandler):
         )
 
         for chunk in chunks:
-            chunk_id = hashlib.md5(chunk.encode()).hexdigest()
+            chunk_id = hashlib.md5(f"{data_model.id}:{chunk}".encode()).hexdigest()
             model = RepositoryChunk(
                 id=UUID(chunk_id, version=4),
                 content=chunk,

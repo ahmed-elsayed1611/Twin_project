@@ -5,6 +5,7 @@ from loguru import logger
 
 try:
     import boto3
+    from botocore.config import Config
 except ModuleNotFoundError:
     logger.warning("Couldn't load AWS or SageMaker imports. Run 'poetry install --with aws' to support AWS.")
 
@@ -31,6 +32,7 @@ class LLMInferenceSagemakerEndpoint(Inference):
             region_name=settings.AWS_REGION,
             aws_access_key_id=settings.AWS_ACCESS_KEY,
             aws_secret_access_key=settings.AWS_SECRET_KEY,
+            config=Config(connect_timeout=5, read_timeout=settings.SAGEMAKER_TIMEOUT),
         )
         self.endpoint_name = endpoint_name
         self.payload = default_payload if default_payload else self._default_payload()

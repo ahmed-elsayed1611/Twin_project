@@ -3,6 +3,20 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from zenml.client import Client
 from zenml.exceptions import EntityExistsError
 
+# Printed at start-up. Never add keys, tokens or connection strings with passwords here.
+LOGGED_SETTINGS = (
+    "DATABASE_NAME",
+    "USE_QDRANT_CLOUD",
+    "QDRANT_DATABASE_HOST",
+    "QDRANT_DATABASE_PORT",
+    "QDRANT_TIMEOUT",
+    "TEXT_EMBEDDING_MODEL_ID",
+    "RERANKING_CROSS_ENCODER_MODEL_ID",
+    "RAG_MODEL_DEVICE",
+    "RAG_HYBRID_SEARCH",
+    "RAG_RERANK_MIN_SCORE",
+)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
@@ -12,6 +26,16 @@ class Settings(BaseSettings):
     # OpenAI API
     OPENAI_MODEL_ID: str = "gpt-4o-mini"
     OPENAI_API_KEY: str | None = None
+    # Any OpenAI-compatible provider, e.g. Cerebras: "https://api.cerebras.ai/v1" (then use its model id and key).
+    OPENAI_BASE_URL: str | None = None
+    # Seconds per LLM request. Without it the OpenAI client waits 10 minutes.
+    LLM_TIMEOUT: int = 30
+    # Extra tries after a timeout, 429 or 5xx (the clients default to 2). 1 survives a short hiccup;
+    # each try can take LLM_TIMEOUT, so a hanging LLM costs about 2 x 30 s instead of 3 x 30 s.
+    LLM_MAX_RETRIES: int = 1
+    # Questions per minute from one IP address. Each /rag question makes 3 LLM calls, and Groq's free tier allows
+    # about 8,000 tokens a minute, so a small number keeps one user or bot from using up the quota for everyone.
+    RATE_LIMIT_PER_MINUTE: int = 5
 
     # Huggingface API
     HUGGINGFACE_ACCESS_TOKEN: str | None = None
@@ -26,6 +50,10 @@ class Settings(BaseSettings):
     # MongoDB database
     DATABASE_HOST: str = "mongodb://llm_engineering:llm_engineering@127.0.0.1:27017"
     DATABASE_NAME: str = "twin"
+    # Seconds per database operation. The deployed API sets 5; loading data keeps 30.
+    DATABASE_TIMEOUT: int = 30
+    # Cloud copy (Atlas), used only to load the data. The app reads DATABASE_HOST.
+    ATLAS_DATABASE_HOST: str | None = None
 
     # Qdrant vector database
     USE_QDRANT_CLOUD: bool = False
@@ -33,6 +61,9 @@ class Settings(BaseSettings):
     QDRANT_DATABASE_PORT: int = 6333
     QDRANT_CLOUD_URL: str = "str"
     QDRANT_APIKEY: str | None = None
+    # Seconds per request. Without it the client waits only 5 seconds; creating a collection took 75 seconds
+    # on a busy disk (Docker Desktop on Windows). The deployed API only searches, so it sets 5.
+    QDRANT_TIMEOUT: int = 120
 
     # AWS Authentication
     AWS_REGION: str = "eu-central-1"
@@ -52,17 +83,45 @@ class Settings(BaseSettings):
     COPIES: int = 1  # Number of replicas
     GPUS: int = 1  # Number of GPUs
     CPUS: int = 2  # Number of CPU cores
+    # "gpu": the book's TGI container on GPU_INSTANCE_TYPE. "cpu": Hugging Face's CPU inference container on
+    # CPU_INSTANCE_TYPE, for an account without GPU quota (mine was refused one in Oct 2026). The image tag is
+    # passed explicitly because SDK 2.232 only knows CPU images up to transformers 4.37.
+    DEPLOYMENT_TARGET: str = "gpu"
+    CPU_INSTANCE_TYPE: str = "ml.m5.2xlarge"
+    CPU_INFERENCE_IMAGE_TAG: str = "2.6.0-transformers4.51.3-cpu-py312-ubuntu22.04"
 
     SAGEMAKER_ENDPOINT_CONFIG_INFERENCE: str = "twin"
     SAGEMAKER_ENDPOINT_INFERENCE: str = "twin"
+    # Seconds to wait for the endpoint (SageMaker itself cuts a request at 60).
+    SAGEMAKER_TIMEOUT: int = 60
+    # "sagemaker": the deployed fine-tuned twin. "openai_compatible": OPENAI_MODEL_ID via OPENAI_BASE_URL (OpenAI,
+    # Cerebras, ...), to run the RAG pipeline before the twin is deployed.
+    LLM_INFERENCE_BACKEND: str = "sagemaker"
     TEMPERATURE_INFERENCE: float = 0.01
     TOP_P_INFERENCE: float = 0.9
-    MAX_NEW_TOKENS_INFERENCE: int = 150
+    # 150 tokens (about 110 words) cut LinkedIn posts off mid-sentence. 600 then cut 3 of 10 RAG answers on Groq,
+    # because gpt-oss spends part of the budget "thinking" first, so 1500 (28 Nov). Still fits the endpoint:
+    # up to MAX_INPUT_LENGTH (2048) prompt tokens + 1500 stays under MAX_TOTAL_TOKENS (4096).
+    MAX_NEW_TOKENS_INFERENCE: int = 1500
+
+    # My WhatsApp twin (POST /reply): the system message it was fine-tuned with (SFT notebook). Generation matches the
+    # evaluation notebook (greedy, repetition_penalty 1.1, no_repeat_ngram_size 4) except the length: on the CPU
+    # endpoint (ml.m5.2xlarge, 32-bit, ~1 token/s) 100 new tokens ran past the real-time endpoint's 60-second
+    # limit (29 Oct: "احكيلي عن نفسك" timed out). 40 is still a long WhatsApp reply.
+    TWIN_SYSTEM_MESSAGE: str = (
+        "Continue the conversation as Ahmed. Match the language, tone, and context of the "
+        "conversation. Do not claim to know facts that are not supported by the dialogue."
+    )
+    TWIN_MAX_NEW_TOKENS: int = 40
 
     # RAG
     TEXT_EMBEDDING_MODEL_ID: str = "sentence-transformers/all-MiniLM-L6-v2"
     RERANKING_CROSS_ENCODER_MODEL_ID: str = "cross-encoder/ms-marco-MiniLM-L-4-v2"
     RAG_MODEL_DEVICE: str = "cpu"
+    # Hybrid search: vector + BM25 keyword search merged with RRF. False = vector search only.
+    RAG_HYBRID_SEARCH: bool = True
+    # Drop reranked chunks scoring below this (cross-encoder logits, above 0 is usually relevant). None = keep all.
+    RAG_RERANK_MIN_SCORE: float | None = None
 
     # LinkedIn Credentials
     LINKEDIN_USERNAME: str | None = None
@@ -100,6 +159,11 @@ class Settings(BaseSettings):
                 "Failed to load settings from the ZenML secret store. Defaulting to loading the settings from the '.env' file."
             )
             settings = Settings()
+
+        # A value in .env silently beats the default in this class, so show what is actually in use.
+        # Only settings without secrets are printed.
+        active = {name: getattr(settings, name) for name in LOGGED_SETTINGS}
+        logger.info(f"Active settings: {active}")
 
         return settings
 
