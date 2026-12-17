@@ -57,8 +57,27 @@ class QueryRequest(BaseModel):
     query: str
 
 
+class Source(BaseModel):
+    """One retrieved chunk the answer may cite. `id` is the [n] the model writes in the answer."""
+
+    id: int
+    author: str
+    platform: str
+    link: str | None = None
+
+
 class QueryResponse(BaseModel):
     answer: str
+    sources: list[Source] = []
+
+
+def sources_from(documents: list[EmbeddedChunk]) -> list[Source]:
+    # Numbered in the same order as EmbeddedChunk.to_context ("Chunk 1", "Chunk 2", ...), so [n] in the answer
+    # points at sources[n - 1]. Posts have no link; articles and repositories do.
+    return [
+        Source(id=i + 1, author=chunk.author_full_name, platform=chunk.platform, link=getattr(chunk, "link", None))
+        for i, chunk in enumerate(documents)
+    ]
 
 
 class ReplyRequest(BaseModel):
@@ -89,14 +108,18 @@ def call_llm_service(query: str, context: str | None) -> str:
     return answer
 
 
-@opik.track
 def rag(query: str) -> str:
+    return rag_with_sources(query)[0]
+
+
+@opik.track(name="rag")
+def rag_with_sources(query: str) -> tuple[str, list[Source]]:
     documents = get_retriever().search(query, k=3)
     if not documents:
         logger.warning("No context was retrieved for the query. Answering without calling the model.")
         opik_context.update_current_trace(tags=["rag", "no_context"])
 
-        return NO_CONTEXT_ANSWER
+        return NO_CONTEXT_ANSWER, []
 
     context = EmbeddedChunk.to_context(documents)
 
@@ -116,7 +139,7 @@ def rag(query: str) -> str:
         },
     )
 
-    return answer
+    return answer, sources_from(documents)
 
 
 # A plain `def`, not `async def`: rag() blocks for seconds (OpenAI, Qdrant, SageMaker). FastAPI runs plain
@@ -124,9 +147,9 @@ def rag(query: str) -> str:
 @app.post("/rag", response_model=QueryResponse, dependencies=[Depends(rate_limit)])
 def rag_endpoint(request: QueryRequest):
     try:
-        answer = rag(query=request.query)
+        answer, sources = rag_with_sources(query=request.query)
 
-        return {"answer": answer}
+        return {"answer": answer, "sources": sources}
     except Exception as e:
         # The details stay in the server log; the caller must not see hosts, URLs or credentials.
         logger.exception("The RAG request failed.")

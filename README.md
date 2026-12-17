@@ -125,7 +125,6 @@ This project is still in progress.
 
 ### Next
 - Cut the self-query step that Opik traces showed as the main source of latency
-- Citations in the RAG answers
 
 ## Try it: live RAG API
 
@@ -216,6 +215,7 @@ Each fix has a unit test in `tests/unit/test_rag.py`.
 - **Reranker**: a strict `zip` (no silently dropped results), and the model loads on first use.
 - **API**: no model call when nothing was retrieved, no internal error details in responses, one shared retriever, and a cached tokenizer.
 - **Generation** uses the same prompt template the model was trained on, with room for 1,500 new tokens.
+- **Citations**: the answer marks each fact with the number of the chunk it came from (`[1]`, `[2]`), and `POST /rag` returns a `sources` list (author, platform, link) in the same order.
 - **Any OpenAI-compatible provider** (`OPENAI_BASE_URL`, `LLM_INFERENCE_BACKEND`), so the RAG service runs before the twin is deployed.
 
 ## Deployment and monitoring
