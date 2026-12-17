@@ -4,6 +4,7 @@ import httpx
 import openai
 import opik
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 from loguru import logger
 from opik import opik_context
 from pydantic import BaseModel
@@ -16,6 +17,7 @@ from llm_engineering.application.utils import misc
 from llm_engineering.domain.embedded_chunks import EmbeddedChunk
 from llm_engineering.infrastructure.opik_utils import configure_opik
 from llm_engineering.infrastructure.rate_limit import rate_limit
+from llm_engineering.infrastructure.web_ui import PAGE
 from llm_engineering.model.inference import (
     InferenceExecutor,
     LLMInferenceOpenAICompatible,
@@ -145,6 +147,12 @@ def rag_with_sources(query: str) -> tuple[str, list[Source]]:
     )
 
     return normalize_citations(answer), sources_from(documents)
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def home() -> str:
+    """The chat page: a browser UI for POST /rag on the same server."""
+    return PAGE
 
 
 # A plain `def`, not `async def`: rag() blocks for seconds (OpenAI, Qdrant, SageMaker). FastAPI runs plain
