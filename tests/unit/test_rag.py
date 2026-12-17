@@ -312,6 +312,10 @@ def test_answer_comes_with_numbered_sources_in_context_order(api) -> None:  # ci
     }
 
 
+def test_wide_citation_brackets_become_square(api) -> None:
+    assert api.normalize_citations("Hybrid search【1】 and RRF【2】【3】.") == "Hybrid search[1] and RRF[2][3]."
+
+
 def test_prompt_asks_for_numbered_citations() -> None:
     assert "[1]" in InferenceExecutor(_FakeEndpoint(), "q", "Chunk 1: ...").prompt
 

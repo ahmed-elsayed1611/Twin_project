@@ -71,6 +71,11 @@ class QueryResponse(BaseModel):
     sources: list[Source] = []
 
 
+def normalize_citations(answer: str) -> str:
+    # gpt-oss sometimes writes citations with CJK lenticular brackets, 【1】, instead of the [1] the prompt asks for.
+    return answer.replace("【", "[").replace("】", "]")
+
+
 def sources_from(documents: list[EmbeddedChunk]) -> list[Source]:
     # Numbered in the same order as EmbeddedChunk.to_context ("Chunk 1", "Chunk 2", ...), so [n] in the answer
     # points at sources[n - 1]. Posts have no link; articles and repositories do.
@@ -139,7 +144,7 @@ def rag_with_sources(query: str) -> tuple[str, list[Source]]:
         },
     )
 
-    return answer, sources_from(documents)
+    return normalize_citations(answer), sources_from(documents)
 
 
 # A plain `def`, not `async def`: rag() blocks for seconds (OpenAI, Qdrant, SageMaker). FastAPI runs plain
