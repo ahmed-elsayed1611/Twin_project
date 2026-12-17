@@ -227,3 +227,187 @@ for (const chip of document.querySelectorAll(".chip")) {
 </body>
 </html>
 """
+
+
+# The private twin chat page (GET /twin). Not linked from PAGE. The page itself holds nothing secret: every message
+# goes to POST /reply with the owner's key, which is kept in sessionStorage (gone when the tab closes), never in
+# the URL or localStorage. Replies are added as DOM text, never as HTML.
+TWIN_PAGE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Twin (private)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e4e4df;
+    --accent: #2f5bd3; --accent-soft: #e8eefc; --error: #b42318; --error-soft: #fdecea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --card: #1e1e1c; --text: #ececea; --muted: #9a9a94; --line: #2e2e2b;
+      --accent: #7c9cf0; --accent-soft: #1f2840; --error: #f08a80; --error-soft: #3a1d1a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: 0.9rem; }
+  .row { display: flex; gap: 10px; }
+  input, textarea {
+    flex: 1; font: inherit; color: var(--text); background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  }
+  textarea { resize: none; min-height: 48px; }
+  button {
+    font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 12px;
+    padding: 0 18px; cursor: pointer;
+  }
+  button.ghost { color: var(--muted); background: transparent; font-weight: 400; padding: 0 6px; }
+  button[disabled] { opacity: 0.55; cursor: wait; }
+  input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #chat { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; min-height: 120px; }
+  .msg { max-width: 80%; padding: 9px 14px; border-radius: 16px; white-space: pre-wrap; unicode-bidi: plaintext; }
+  .me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .twin { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .meta { color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+  .error { align-self: stretch; color: var(--error); background: var(--error-soft); border-radius: 10px; padding: 9px 14px; }
+  .status { color: var(--muted); font-size: 0.85rem; min-height: 1.4em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Twin</h1>
+  <p class="sub">My fine-tuned Egyptian-Arabic chat model (NileChat-3B, LoRA SFT + DPO). Private: needs the owner's key.</p>
+
+  <form id="keyForm" class="row">
+    <input id="key" type="password" autocomplete="off" placeholder="Owner key" aria-label="Owner key" required>
+    <button type="submit">Unlock</button>
+  </form>
+
+  <section id="chatBox" hidden>
+    <div id="chat" aria-live="polite"></div>
+    <div class="status" id="status" role="status"></div>
+    <form id="msgForm" class="row">
+      <textarea id="msg" dir="auto" maxlength="500" required aria-label="Message" placeholder="اكتب رسالة..."></textarea>
+      <button type="submit" id="send">Send</button>
+    </form>
+    <button class="ghost" type="button" id="lock">Lock (forget key)</button>
+  </section>
+</main>
+
+<script>
+const KEY = "twin-key";
+const keyForm = document.getElementById("keyForm");
+const chatBox = document.getElementById("chatBox");
+const chat = document.getElementById("chat");
+const statusBox = document.getElementById("status");
+const msgForm = document.getElementById("msgForm");
+const msg = document.getElementById("msg");
+const send = document.getElementById("send");
+
+function show(unlocked) {
+  keyForm.hidden = unlocked;
+  chatBox.hidden = !unlocked;
+  (unlocked ? msg : document.getElementById("key")).focus();
+}
+
+function bubble(cls, text, meta) {
+  const div = document.createElement("div");
+  div.className = "msg " + cls;
+  div.setAttribute("dir", "auto");
+  div.textContent = text;
+  if (meta) {
+    const m = document.createElement("div");
+    m.className = "meta";
+    m.textContent = meta;
+    div.append(m);
+  }
+  chat.append(div);
+  div.scrollIntoView({ block: "end" });
+}
+
+function error(text) {
+  const div = document.createElement("div");
+  div.className = "error";
+  div.setAttribute("role", "alert");
+  div.textContent = text;
+  chat.append(div);
+}
+
+keyForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  sessionStorage.setItem(KEY, document.getElementById("key").value.trim());
+  document.getElementById("key").value = "";
+  show(true);
+});
+
+document.getElementById("lock").addEventListener("click", () => {
+  sessionStorage.removeItem(KEY);
+  chat.replaceChildren();
+  show(false);
+});
+
+async function talk(text) {
+  send.disabled = true;
+  const started = performance.now();
+  const timer = setInterval(() => {
+    const s = (performance.now() - started) / 1000;
+    statusBox.textContent = s > 10
+      ? "Waking up the GPU (" + s.toFixed(0) + " s). The first reply after a quiet period takes 30-90 s..."
+      : "Typing... " + s.toFixed(0) + " s";
+  }, 1000);
+  try {
+    const res = await fetch("/reply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": sessionStorage.getItem(KEY) || "" },
+      body: JSON.stringify({ message: text }),
+    });
+    const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    if (res.status === 401) {
+      sessionStorage.removeItem(KEY);
+      error("Wrong key. Unlock again.");
+      show(false);
+    } else if (res.status === 503) {
+      error("The twin is switched off on the server (no key is configured).");
+    } else if (res.status === 429) {
+      const wait = res.headers.get("Retry-After");
+      error("Too many messages in a minute. Wait" + (wait ? " " + wait + " s" : " a moment") + ".");
+    } else if (res.status === 504) {
+      error("The model took too long. Try again: the GPU should be awake now.");
+    } else if (!res.ok) {
+      error("Server error (HTTP " + res.status + "). Try again.");
+    } else {
+      const data = await res.json();
+      bubble("twin", data.reply || "", seconds + " s");
+    }
+  } catch {
+    error("Could not reach the server.");
+  } finally {
+    clearInterval(timer);
+    statusBox.textContent = "";
+    send.disabled = false;
+    msg.focus();
+  }
+}
+
+msgForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = msg.value.trim();
+  if (!text) return;
+  bubble("me", text);
+  msg.value = "";
+  talk(text);
+});
+msg.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); msgForm.requestSubmit(); }
+});
+
+show(Boolean(sessionStorage.getItem(KEY)));
+</script>
+</body>
+</html>
+"""
