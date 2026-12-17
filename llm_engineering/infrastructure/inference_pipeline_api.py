@@ -1,9 +1,10 @@
+import secrets
 from functools import cache
 
 import httpx
 import openai
 import opik
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Header
 from fastapi.responses import HTMLResponse
 from loguru import logger
 from opik import opik_context
@@ -181,7 +182,16 @@ def twin_reply(message: str) -> str:
     return TwinReplyExecutor(llm, message).execute()
 
 
-@app.post("/reply", response_model=ReplyResponse, dependencies=[Depends(rate_limit)])
+def require_twin_key(x_api_key: str | None = Header(default=None)) -> None:
+    """Only the owner may talk to the twin: it learned from private chats. Closed when no key is configured."""
+    expected = settings.TWIN_API_KEY
+    if not expected:
+        raise HTTPException(status_code=503, detail="The twin is not available.")
+    if not x_api_key or not secrets.compare_digest(x_api_key.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="A valid X-API-Key header is required.")
+
+
+@app.post("/reply", response_model=ReplyResponse, dependencies=[Depends(require_twin_key), Depends(rate_limit)])
 def reply_endpoint(request: ReplyRequest):
     try:
         return {"reply": twin_reply(message=request.message)}

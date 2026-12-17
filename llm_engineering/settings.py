@@ -94,6 +94,9 @@ class Settings(BaseSettings):
     SAGEMAKER_ENDPOINT_INFERENCE: str = "twin"
     # Seconds to wait for the endpoint (SageMaker itself cuts a request at 60).
     SAGEMAKER_TIMEOUT: int = 60
+
+    # Secret for POST /reply (the twin was trained on private chats). Unset = /reply refuses every call.
+    TWIN_API_KEY: str | None = None
     # "sagemaker": the deployed fine-tuned twin. "openai_compatible": OPENAI_MODEL_ID via OPENAI_BASE_URL (OpenAI,
     # Cerebras, ...), to run the RAG pipeline before the twin is deployed.
     LLM_INFERENCE_BACKEND: str = "sagemaker"
