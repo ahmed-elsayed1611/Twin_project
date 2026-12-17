@@ -17,7 +17,7 @@ from llm_engineering.application.rag import query_expansion, reranking, retrieve
 from llm_engineering.application.rag.prompt_templates import SelfQueryTemplate
 from llm_engineering.application.utils import misc
 from llm_engineering.domain.documents import UserDocument
-from llm_engineering.domain.embedded_chunks import EmbeddedArticleChunk, EmbeddedChunk
+from llm_engineering.domain.embedded_chunks import EmbeddedArticleChunk, EmbeddedChunk, EmbeddedPostChunk
 from llm_engineering.domain.queries import EmbeddedQuery, Query
 from llm_engineering.model.inference.run import ALPACA_TEMPLATE, InferenceExecutor
 from llm_engineering.settings import settings
@@ -275,6 +275,47 @@ def test_no_context_means_no_model_call(api) -> None:  # 9.5
     assert answer == api.NO_CONTEXT_ANSWER
 
 
+def test_answer_comes_with_numbered_sources_in_context_order(api) -> None:  # citations
+    article = EmbeddedArticleChunk(
+        content="Hybrid search merges BM25 and dense results.",
+        embedding=None,
+        platform="medium",
+        document_id=PAUL.id,
+        author_id=PAUL.id,
+        author_full_name="Paul Iusztin",
+        link="https://example.com/hybrid",
+    )
+    post = EmbeddedPostChunk(
+        content="RRF ranks by reciprocal rank.",
+        embedding=None,
+        platform="linkedin",
+        document_id=PAUL.id,
+        author_id=PAUL.id,
+        author_full_name="Maxime Labonne",
+    )
+    with (
+        mock.patch.object(retriever.ContextRetriever, "search", return_value=[article, post]),
+        mock.patch.object(
+            api, "call_llm_service", return_value="Hybrid search merges both [1], ranked by RRF [2]."
+        ) as llm,
+    ):
+        response = TestClient(api.app).post("/rag", json={"query": "What is hybrid search?"})
+
+    context = llm.call_args.args[1]
+    assert context.index("Chunk 1") < context.index("BM25") < context.index("Chunk 2") < context.index("RRF ranks")
+    assert response.json() == {
+        "answer": "Hybrid search merges both [1], ranked by RRF [2].",
+        "sources": [
+            {"id": 1, "author": "Paul Iusztin", "platform": "medium", "link": "https://example.com/hybrid"},
+            {"id": 2, "author": "Maxime Labonne", "platform": "linkedin", "link": None},
+        ],
+    }
+
+
+def test_prompt_asks_for_numbered_citations() -> None:
+    assert "[1]" in InferenceExecutor(_FakeEndpoint(), "q", "Chunk 1: ...").prompt
+
+
 def test_one_retriever_serves_every_request(api) -> None:  # 9.16
     with mock.patch.object(api, "ContextRetriever") as retriever_class:
         retriever_class.return_value.search.return_value = []
@@ -317,7 +358,7 @@ def test_openai_compatible_backend_counts_with_tiktoken() -> None:
 
 
 def test_error_details_stay_on_the_server(api) -> None:  # 9.10
-    with mock.patch.object(api, "rag", side_effect=Exception("mongodb://admin:secret@10.0.0.5")):
+    with mock.patch.object(api, "rag_with_sources", side_effect=Exception("mongodb://admin:secret@10.0.0.5")):
         response = TestClient(api.app).post("/rag", json={"query": "x"})
 
     assert response.status_code == 500
@@ -334,7 +375,7 @@ def test_slow_requests_do_not_wait_for_each_other(api) -> None:  # 9.14
 
             return time.perf_counter() - start
 
-    with mock.patch.object(api, "rag", side_effect=lambda query: time.sleep(0.5) or "ok"):
+    with mock.patch.object(api, "rag_with_sources", side_effect=lambda query: time.sleep(0.5) or ("ok", [])):
         elapsed = asyncio.run(two_requests())
 
     assert elapsed < 0.9  # one after the other would take at least 1.0 s
@@ -376,7 +417,7 @@ def test_answer_length_fits_the_endpoint() -> None:  # 9.11
 
 def test_sixth_question_in_a_minute_gets_429_without_calling_rag(api) -> None:
     client = TestClient(api.app)
-    with mock.patch.object(api, "rag", return_value="ok") as rag:
+    with mock.patch.object(api, "rag_with_sources", return_value=("ok", [])) as rag:
         codes = [client.post("/rag", json={"query": "x"}).status_code for _ in range(6)]
         blocked = client.post("/rag", json={"query": "x"})
 

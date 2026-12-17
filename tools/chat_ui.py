@@ -26,7 +26,13 @@ def ask_rag(message: str, history: list) -> str:
     except requests.RequestException as error:
         return f"⚠️ Could not reach the RAG API at {API_URL}. Is it running?\n\n`{error}`"
 
-    return response.json()["answer"]
+    body = response.json()
+    sources = [
+        f"[{s['id']}] {s['author']} ({s['platform']})" + (f": {s['link']}" if s.get("link") else "")
+        for s in body.get("sources", [])
+    ]
+
+    return body["answer"] + ("\n\n**Sources**\n" + "\n".join(f"- {line}" for line in sources) if sources else "")
 
 
 demo = gr.ChatInterface(
