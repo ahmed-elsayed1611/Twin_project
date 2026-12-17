@@ -1,4 +1,6 @@
 import concurrent.futures
+import contextvars
+import functools
 
 import opik
 from loguru import logger
@@ -40,10 +42,16 @@ class ContextRetriever:
 
         # The two LLM calls don't need each other's answers, so they run at the same time. Self-query gets
         # a copy because it writes the author onto its query while expansion is reading the original.
+        # Opik keeps the current trace in a contextvar, and a new thread starts with an empty context, so without
+        # copy_context() each LLM step became its own top-level trace. Each task needs its own copy: one Context
+        # cannot be entered by two threads at once.
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
-            metadata_task = executor.submit(self._metadata_extractor.generate, query_model.model_copy())
+            metadata_task = executor.submit(
+                contextvars.copy_context().run, self._metadata_extractor.generate, query_model.model_copy()
+            )
             expansion_task = executor.submit(
-                self._query_expander.generate, query_model, expand_to_n=expand_to_n_queries
+                contextvars.copy_context().run,
+                functools.partial(self._query_expander.generate, query_model, expand_to_n=expand_to_n_queries),
             )
 
             query_model = metadata_task.result()

@@ -1,5 +1,6 @@
 import ast
 import asyncio
+import contextvars
 import importlib
 import time
 from pathlib import Path
@@ -194,6 +195,29 @@ def test_llm_steps_run_at_the_same_time_and_every_query_keeps_the_author(users) 
     assert elapsed < 0.9  # one after the other would take at least 1.0 s
     assert len(searched) == 3
     assert all(query.author_id == PAUL.id for query in searched)
+
+
+def test_parallel_llm_steps_see_the_callers_context() -> None:  # Opik nests spans through a contextvar
+    marker: contextvars.ContextVar[str] = contextvars.ContextVar("marker", default="lost")
+    seen: dict[str, str] = {}
+
+    def fake_self_query(self, query):
+        seen["self_query"] = marker.get()
+        return query
+
+    def fake_expansion(self, query, expand_to_n):
+        seen["expansion"] = marker.get()
+        return [query]
+
+    marker.set("rag-trace")
+    with (
+        mock.patch.object(self_query.SelfQuery, "generate", fake_self_query),
+        mock.patch.object(query_expansion.QueryExpansion, "generate", fake_expansion),
+        mock.patch.object(retriever.ContextRetriever, "_search", lambda self, query, k: []),
+    ):
+        retriever.ContextRetriever(mock=True).search("q", k=3)
+
+    assert seen == {"self_query": "rag-trace", "expansion": "rag-trace"}
 
 
 def test_missing_collection_returns_nothing() -> None:  # 9.8
