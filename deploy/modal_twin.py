@@ -95,7 +95,7 @@ class Twin:
         self.end_id = self.tokenizer.convert_tokens_to_ids(CHATML_END)
 
     @modal.method()
-    def reply(self, message: str, max_new_tokens: int = 40) -> dict:
+    def reply(self, message: str, max_new_tokens: int = 25) -> dict:
         """My reply to one message, plus timing and token counts (never logged) for the caller."""
         import time
 
