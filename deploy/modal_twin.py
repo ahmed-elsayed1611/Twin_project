@@ -1,4 +1,4 @@
-"""Serves my WhatsApp twin (NileChat-3B, LoRA SFT + DPO) on a Modal GPU. Private: no web endpoint.
+"""Serves my WhatsApp twin (NileChat-3B, LoRA SFT + DPO) on Modal. Private: no web endpoint.
 
     ~/.venvs/modal/bin/modal deploy deploy/modal_twin.py      # run from the repo root
     ~/.venvs/modal/bin/modal run deploy/modal_twin.py         # timing check on neutral sample messages
@@ -6,8 +6,9 @@
 Only code with Modal credentials (the RAG API's POST /reply, behind its X-API-Key check) can call `Twin.reply`;
 there is no public URL. The twin learned from private chats and NileChat's licence allows research use only.
 
-Why Modal and not SageMaker: the AWS account has no GPU quota, so SageMaker ran it on CPU (10-13 s a reply,
-billed per hour while up, deleted after every session). Here an L4 GPU is billed per second and sleeps when idle.
+Why Modal and not SageMaker: SageMaker billed per hour while the endpoint was up, so it was deleted after every
+session. Modal bills per second and sleeps when idle. It runs on CPU (DEVICE = "cpu"): Modal needs a card on file
+for GPUs, and none was accepted (18 Dec). With a card, set DEVICE = "L4" for a GPU; nothing else changes.
 
 The weights come from the private Hub repo in MODEL_ID, downloaded once into a Modal Volume with the token in
 the "twin-rag" secret. Generation matches the evaluation notebook: greedy, repetition_penalty 1.1,
@@ -25,13 +26,21 @@ SYSTEM_MESSAGE = (
     "conversation. Do not claim to know facts that are not supported by the dialogue."
 )
 
-image = modal.Image.debian_slim(python_version="3.11").pip_install(
-    "torch==2.5.1",
-    "transformers==4.51.3",
-    "peft==0.15.2",
-    "accelerate==1.6.0",
-    "huggingface_hub==0.30.2",
-    "sentencepiece==0.2.0",
+# "cpu" or a Modal GPU type such as "L4".
+DEVICE = "cpu"
+ON_GPU = DEVICE != "cpu"
+
+image = (
+    modal.Image.debian_slim(python_version="3.11")
+    # The CPU wheel avoids about 3 GB of CUDA libraries; the GPU build comes from the default index.
+    .pip_install("torch==2.5.1", index_url=None if ON_GPU else "https://download.pytorch.org/whl/cpu")
+    .pip_install(
+        "transformers==4.51.3",
+        "peft==0.15.2",
+        "accelerate==1.6.0",
+        "huggingface_hub==0.30.2",
+        "sentencepiece==0.2.0",
+    )
 )
 weights = modal.Volume.from_name("twin-weights", create_if_missing=True)
 
@@ -39,12 +48,14 @@ app = modal.App("twin-model", image=image)
 
 
 @app.cls(
-    gpu="L4",
+    gpu=DEVICE if ON_GPU else None,
+    cpu=None if ON_GPU else 8.0,
+    memory=None if ON_GPU else 16384,
     secrets=[modal.Secret.from_name("twin-rag")],
     volumes={MODEL_DIR: weights},
     # Sleep after 2 idle minutes: billed per second only while awake.
     scaledown_window=120,
-    # One GPU at most: caps the cost.
+    # One container at most: caps the cost.
     max_containers=1,
     timeout=300,
 )
@@ -56,6 +67,8 @@ class Twin:
 
         import torch
         from huggingface_hub import snapshot_download
+
+        DEVICE_MAP = "cuda" if ON_GPU else "cpu"
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         path = Path(MODEL_DIR) / MODEL_ID.replace("/", "--")
@@ -69,10 +82,16 @@ class Twin:
             # LoRA adapter only: load its base model, then the adapter on top.
             from peft import AutoPeftModelForCausalLM
 
-            self.model = AutoPeftModelForCausalLM.from_pretrained(path, torch_dtype=torch.bfloat16, device_map="cuda")
+            self.model = AutoPeftModelForCausalLM.from_pretrained(
+                path, torch_dtype=torch.bfloat16 if ON_GPU else torch.float32, device_map=DEVICE_MAP
+            )
         else:
-            self.model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=torch.bfloat16, device_map="cuda")
+            self.model = AutoModelForCausalLM.from_pretrained(
+                path, torch_dtype=torch.bfloat16 if ON_GPU else torch.float32, device_map=DEVICE_MAP
+            )
         self.model.eval()
+        if not ON_GPU:
+            torch.set_num_threads(8)
         self.end_id = self.tokenizer.convert_tokens_to_ids(CHATML_END)
 
     @modal.method()
@@ -88,7 +107,7 @@ class Twin:
             tokenize=False,
             add_generation_prompt=True,
         )
-        inputs = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to("cuda")
+        inputs = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(self.model.device)
         with torch.inference_mode():
             output = self.model.generate(
                 **inputs,
@@ -157,4 +176,4 @@ def measure() -> None:
     quantiles = statistics.quantiles(totals, n=20)
     print(f"cold start (first reply): {cold:.1f} s")
     print(f"warm round trip: p50 {statistics.median(totals):.2f} s, p95 {quantiles[18]:.2f} s, n={len(totals)}")
-    print(f"generation on GPU: mean {statistics.mean(gpu):.2f} s, mean new tokens {statistics.mean(tokens):.1f}")
+    print(f"generation ({DEVICE}): mean {statistics.mean(gpu):.2f} s, mean new tokens {statistics.mean(tokens):.1f}")
