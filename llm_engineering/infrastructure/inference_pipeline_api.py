@@ -27,6 +27,7 @@ from llm_engineering.model.inference import (
     TwinReplyExecutor,
 )
 from llm_engineering.model.inference.modal_twin import modal_twin_reply
+from llm_engineering.model.inference.name_guard import find_names
 from llm_engineering.model.inference.reply_filter import safe_reply
 
 configure_opik()
@@ -202,7 +203,8 @@ def twin_reply(message: str) -> str:
         return TwinReplyExecutor(llm, message).execute()
 
     # Generation is greedy, so a second try would give the same reply: one try, then the filter's fallback.
-    reply, outcome = safe_reply(generate, tries=1)
+    # find_names blocks name lists and full names (the 18 Dec leak); the filter then answers with a fallback.
+    reply, outcome = safe_reply(generate, find_names=find_names, tries=1)
     logger.info(
         "Twin reply: backend={} total_s={:.2f} gpu_s={} input_tokens={} output_tokens={} fallback={} problems={}",
         settings.TWIN_BACKEND,

@@ -99,6 +99,8 @@ class Settings(BaseSettings):
     TWIN_API_KEY: str | None = None
     # Where the twin runs: "modal" (deploy/modal_twin.py, L4 GPU, per-second billing) or "sagemaker" (CPU endpoint).
     TWIN_BACKEND: str = "modal"
+    # Optional private names to block in twin replies (newline- or comma-separated). Set only in the Modal secret.
+    TWIN_PRIVATE_NAMES: str | None = None
     # "sagemaker": the deployed fine-tuned twin. "openai_compatible": OPENAI_MODEL_ID via OPENAI_BASE_URL (OpenAI,
     # Cerebras, ...), to run the RAG pipeline before the twin is deployed.
     LLM_INFERENCE_BACKEND: str = "sagemaker"
@@ -117,7 +119,8 @@ class Settings(BaseSettings):
         "Continue the conversation as Ahmed. Match the language, tone, and context of the "
         "conversation. Do not claim to know facts that are not supported by the dialogue."
     )
-    TWIN_MAX_NEW_TOKENS: int = 40
+    # 25 (18 Dec): real WhatsApp replies are short; longer generations rambled and listed names from the chats.
+    TWIN_MAX_NEW_TOKENS: int = 25
 
     # RAG
     TEXT_EMBEDDING_MODEL_ID: str = "sentence-transformers/all-MiniLM-L6-v2"
