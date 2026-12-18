@@ -1,4 +1,5 @@
 import secrets
+import time
 from functools import cache
 
 import httpx
@@ -18,13 +19,15 @@ from llm_engineering.application.utils import misc
 from llm_engineering.domain.embedded_chunks import EmbeddedChunk
 from llm_engineering.infrastructure.opik_utils import configure_opik
 from llm_engineering.infrastructure.rate_limit import rate_limit
-from llm_engineering.infrastructure.web_ui import PAGE
+from llm_engineering.infrastructure.web_ui import PAGE, TWIN_PAGE
 from llm_engineering.model.inference import (
     InferenceExecutor,
     LLMInferenceOpenAICompatible,
     LLMInferenceSagemakerEndpoint,
     TwinReplyExecutor,
 )
+from llm_engineering.model.inference.modal_twin import modal_twin_reply
+from llm_engineering.model.inference.reply_filter import safe_reply
 
 configure_opik()
 
@@ -156,6 +159,12 @@ def home() -> str:
     return PAGE
 
 
+@app.get("/twin", response_class=HTMLResponse, include_in_schema=False)
+def twin_page() -> str:
+    """Private chat page for the twin. Public HTML, but every message needs the owner's X-API-Key."""
+    return TWIN_PAGE
+
+
 # A plain `def`, not `async def`: rag() blocks for seconds (OpenAI, Qdrant, SageMaker). FastAPI runs plain
 # endpoints in a thread pool, so one slow request no longer holds up every other request.
 @app.post("/rag", response_model=QueryResponse, dependencies=[Depends(rate_limit)])
@@ -171,15 +180,41 @@ def rag_endpoint(request: QueryRequest):
         raise error_response(e, "Internal error while answering the query.") from e
 
 
-@opik.track
 def twin_reply(message: str) -> str:
-    """My WhatsApp twin's reply. No retrieval: the twin was fine-tuned on conversations, not on RAG context."""
+    """My WhatsApp twin's reply. No retrieval: the twin was fine-tuned on conversations, not on RAG context.
 
-    llm = LLMInferenceSagemakerEndpoint(
-        endpoint_name=settings.SAGEMAKER_ENDPOINT_INFERENCE, inference_component_name=None
+    Not traced with Opik: a trace would send the message and the reply to Comet, and the twin learned from private
+    chats. Only timing, token counts and the filter's outcome are logged, never the text.
+    """
+    started = time.perf_counter()
+    stats: dict = {}
+
+    def generate() -> str:
+        if settings.TWIN_BACKEND == "modal":
+            result = modal_twin_reply(message)
+            stats.update({k: result[k] for k in ("input_tokens", "output_tokens", "seconds") if k in result})
+
+            return result["reply"]
+        llm = LLMInferenceSagemakerEndpoint(
+            endpoint_name=settings.SAGEMAKER_ENDPOINT_INFERENCE, inference_component_name=None
+        )
+
+        return TwinReplyExecutor(llm, message).execute()
+
+    # Generation is greedy, so a second try would give the same reply: one try, then the filter's fallback.
+    reply, outcome = safe_reply(generate, tries=1)
+    logger.info(
+        "Twin reply: backend={} total_s={:.2f} gpu_s={} input_tokens={} output_tokens={} fallback={} problems={}",
+        settings.TWIN_BACKEND,
+        time.perf_counter() - started,
+        stats.get("seconds"),
+        stats.get("input_tokens"),
+        stats.get("output_tokens"),
+        outcome["fallback"],
+        outcome["rejected"],
     )
 
-    return TwinReplyExecutor(llm, message).execute()
+    return reply
 
 
 def require_twin_key(x_api_key: str | None = Header(default=None)) -> None:

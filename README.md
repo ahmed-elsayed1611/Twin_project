@@ -229,3 +229,18 @@ Each fix has a unit test in `tests/unit/test_rag.py`.
 ## Credits
 
 Architecture and core implementation based on [*LLM Engineer's Handbook*](https://github.com/PacktPublishing/LLM-Engineers-Handbook) (Iusztin & Labonne). The base model for the WhatsApp Twin is [`UBC-NLP/NileChat-3B`](https://huggingface.co/UBC-NLP/NileChat-3B), licensed for research only.
+
+## WhatsApp twin serving (private)
+
+The twin (NileChat-3B, LoRA SFT + DPO) now runs on Modal (`deploy/modal_twin.py`) behind `POST /reply`, which needs the
+owner's `X-API-Key`. It has no public URL, its chats are not traced to Opik, and every reply passes the reply filter.
+Private chat page: `/twin` (key kept in the browser tab only). NileChat's licence allows research use only.
+
+Measured 18 Dec 2026 on 20 neutral test messages (`modal run deploy/modal_twin.py`), 40 new tokens max, greedy:
+
+| Setup | Median reply | p95 | First reply after idle | Billing |
+|---|---|---|---|---|
+| SageMaker ml.m5.2xlarge CPU (30 Oct) | 10-13 s | 42.8 s (one call) | endpoint kept up | per hour while up |
+| **Modal, 8 CPU cores, 16 GB** | **8.4 s** | **24.8 s** | **38.9 s** | per second, sleeps after 2 idle min |
+
+Average reply: 17.9 new tokens. A GPU (`DEVICE = "L4"`) needs a card on Modal; switching is one line.

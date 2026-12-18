@@ -6,7 +6,9 @@ extend-exclude = [
     "graphql_schemas",
     # A separate sub-project (research scripts, notebook test harnesses that print on purpose) with its own workflow,
     # .github/workflows/whatsapp-twin-tests.yaml, which checks it for real bugs (pyflakes) instead of this style.
-    "whatsapp-twin"
+    "whatsapp-twin",
+    # An exact copy of whatsapp-twin/tools/reply_filter.py (a test keeps them equal), so it follows that style.
+    "llm_engineering/model/inference/reply_filter.py",
 ]
 
 [lint]
@@ -26,5 +28,6 @@ case-sensitive = true
 convention = "google"
 
 [lint.per-file-ignores]
+"deploy/modal_twin.py" = ["T201"]  # measure() prints timing numbers
 # Measurement scripts run by hand; printing their results is the point.
 "tools/{collect_faithfulness,faithfulness_judge,injection_test,latency_test,temperature_test}.py" = ["T201"]

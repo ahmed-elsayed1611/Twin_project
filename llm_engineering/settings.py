@@ -97,6 +97,8 @@ class Settings(BaseSettings):
 
     # Secret for POST /reply (the twin was trained on private chats). Unset = /reply refuses every call.
     TWIN_API_KEY: str | None = None
+    # Where the twin runs: "modal" (deploy/modal_twin.py, L4 GPU, per-second billing) or "sagemaker" (CPU endpoint).
+    TWIN_BACKEND: str = "modal"
     # "sagemaker": the deployed fine-tuned twin. "openai_compatible": OPENAI_MODEL_ID via OPENAI_BASE_URL (OpenAI,
     # Cerebras, ...), to run the RAG pipeline before the twin is deployed.
     LLM_INFERENCE_BACKEND: str = "sagemaker"
