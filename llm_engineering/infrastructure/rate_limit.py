@@ -47,14 +47,23 @@ class RateLimiter:
 limiter = RateLimiter(max_requests=settings.RATE_LIMIT_PER_MINUTE)
 
 
+def client_ip(request: Request) -> str:
+    if settings.CLIENT_IP_HEADER:
+        forwarded = request.headers.get(settings.CLIENT_IP_HEADER)
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+
+    return request.client.host if request.client else "unknown"
+
+
 def rate_limit(request: Request) -> None:
     """FastAPI dependency: answers 429 before the endpoint runs, so a blocked request never reaches the LLM.
 
     Clients are told apart by IP address. Behind a proxy or load balancer every request comes from the proxy's
-    address, so the real client IP would have to be read from the proxy's header instead.
+    address, so the real client IP is read from the proxy's header instead (CLIENT_IP_HEADER).
     """
 
-    key = request.client.host if request.client else "unknown"
+    key = client_ip(request)
     wait = limiter.check(key)
     if wait is not None:
         raise HTTPException(

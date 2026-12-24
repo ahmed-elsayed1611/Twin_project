@@ -1,7 +1,5 @@
 from loguru import logger
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from zenml.client import Client
-from zenml.exceptions import EntityExistsError
 
 # Printed at start-up. Never add keys, tokens or connection strings with passwords here.
 LOGGED_SETTINGS = (
@@ -13,6 +11,7 @@ LOGGED_SETTINGS = (
     "TEXT_EMBEDDING_MODEL_ID",
     "RERANKING_CROSS_ENCODER_MODEL_ID",
     "RAG_MODEL_DEVICE",
+    "RAG_MODEL_BACKEND",
     "RAG_HYBRID_SEARCH",
     "RAG_RERANK_MIN_SCORE",
 )
@@ -36,6 +35,9 @@ class Settings(BaseSettings):
     # Questions per minute from one IP address. Each /rag question makes 3 LLM calls, and Groq's free tier allows
     # about 8,000 tokens a minute, so a small number keeps one user or bot from using up the quota for everyone.
     RATE_LIMIT_PER_MINUTE: int = 5
+    # Behind a proxy every request seems to come from the proxy, so the visitor's IP is read from this header.
+    # Set it only where the proxy overwrites the header itself, or a client can invent an IP. None = no proxy.
+    CLIENT_IP_HEADER: str | None = None
 
     # Huggingface API
     HUGGINGFACE_ACCESS_TOKEN: str | None = None
@@ -126,6 +128,10 @@ class Settings(BaseSettings):
     TEXT_EMBEDDING_MODEL_ID: str = "sentence-transformers/all-MiniLM-L6-v2"
     RERANKING_CROSS_ENCODER_MODEL_ID: str = "cross-encoder/ms-marco-MiniLM-L-4-v2"
     RAG_MODEL_DEVICE: str = "cpu"
+    # What runs the two search models. "torch": PyTorch (pipelines, training, local work). "onnx": ONNX Runtime with
+    # the files in ONNX_MODELS_DIR, for the online API, where PyTorch does not fit (deploy/vercel).
+    RAG_MODEL_BACKEND: str = "torch"
+    ONNX_MODELS_DIR: str = "deploy/vercel/models"
     # Hybrid search: vector + BM25 keyword search merged with RRF. False = vector search only.
     RAG_HYBRID_SEARCH: bool = True
     # Drop reranked chunks scoring below this (cross-encoder logits, above 0 is usually relevant). None = keep all.
@@ -158,11 +164,14 @@ class Settings(BaseSettings):
         """
 
         try:
+            # Imported here because the online API is deployed without ZenML.
+            from zenml.client import Client
+
             logger.info("Loading settings from the ZenML secret store.")
 
             settings_secrets = Client().get_secret("settings")
             settings = Settings(**settings_secrets.secret_values)
-        except (RuntimeError, KeyError):
+        except (ImportError, RuntimeError, KeyError):
             logger.warning(
                 "Failed to load settings from the ZenML secret store. Defaulting to loading the settings from the '.env' file."
             )
@@ -179,6 +188,9 @@ class Settings(BaseSettings):
         """
         Exports the settings to the ZenML secret store.
         """
+
+        from zenml.client import Client
+        from zenml.exceptions import EntityExistsError
 
         env_vars = settings.model_dump()
         for key, value in env_vars.items():

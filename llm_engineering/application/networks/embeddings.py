@@ -1,17 +1,17 @@
 from functools import cached_property
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 import numpy as np
 from loguru import logger
 from numpy.typing import NDArray
-from sentence_transformers.SentenceTransformer import SentenceTransformer
-from sentence_transformers.cross_encoder import CrossEncoder
-from transformers import AutoTokenizer
 
 from llm_engineering.settings import settings
 
 from .base import SingletonMeta
+
+if TYPE_CHECKING:
+    from transformers import AutoTokenizer
 
 
 class EmbeddingModelSingleton(metaclass=SingletonMeta):
@@ -28,12 +28,20 @@ class EmbeddingModelSingleton(metaclass=SingletonMeta):
         self._model_id = model_id
         self._device = device
 
-        self._model = SentenceTransformer(
-            self._model_id,
-            device=self._device,
-            cache_folder=str(cache_dir) if cache_dir else None,
-        )
-        self._model.eval()
+        if settings.RAG_MODEL_BACKEND == "onnx":
+            from .onnx_models import OnnxSentenceEncoder
+
+            self._model = OnnxSentenceEncoder(Path(settings.ONNX_MODELS_DIR) / "embedder")
+        else:
+            # Imported here because the online API is deployed without PyTorch.
+            from sentence_transformers.SentenceTransformer import SentenceTransformer
+
+            self._model = SentenceTransformer(
+                self._model_id,
+                device=self._device,
+                cache_folder=str(cache_dir) if cache_dir else None,
+            )
+            self._model.eval()
 
     @property
     def model_id(self) -> str:
@@ -71,7 +79,7 @@ class EmbeddingModelSingleton(metaclass=SingletonMeta):
         return self._model.max_seq_length
 
     @property
-    def tokenizer(self) -> AutoTokenizer:
+    def tokenizer(self) -> "AutoTokenizer":
         """
         Returns the tokenizer used to tokenize input text.
 
@@ -121,11 +129,18 @@ class CrossEncoderModelSingleton(metaclass=SingletonMeta):
         self._model_id = model_id
         self._device = device
 
-        self._model = CrossEncoder(
-            model_name=self._model_id,
-            device=self._device,
-        )
-        self._model.model.eval()
+        if settings.RAG_MODEL_BACKEND == "onnx":
+            from .onnx_models import OnnxCrossEncoder
+
+            self._model = OnnxCrossEncoder(Path(settings.ONNX_MODELS_DIR) / "reranker")
+        else:
+            from sentence_transformers.cross_encoder import CrossEncoder
+
+            self._model = CrossEncoder(
+                model_name=self._model_id,
+                device=self._device,
+            )
+            self._model.model.eval()
 
     def __call__(self, pairs: list[tuple[str, str]], to_list: bool = True) -> NDArray[np.float32] | list[float]:
         scores = self._model.predict(pairs)
