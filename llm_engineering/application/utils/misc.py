@@ -2,9 +2,13 @@ from functools import cache
 from typing import Generator
 
 import tiktoken
-from transformers import AutoTokenizer
 
 from llm_engineering.settings import settings
+
+try:
+    from transformers import AutoTokenizer
+except ModuleNotFoundError:
+    AutoTokenizer = None  # the online API has no transformers; it counts tokens with tiktoken
 
 
 def flatten(nested_list: list) -> list:
