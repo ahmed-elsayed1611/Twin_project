@@ -11,13 +11,13 @@ session. Modal bills per second and sleeps when idle. It runs on CPU (DEVICE = "
 for GPUs, and none was accepted (18 Dec). With a card, set DEVICE = "L4" for a GPU; nothing else changes.
 
 The weights come from the private Hub repo in MODEL_ID, downloaded once into a Modal Volume with the token in
-the "twin-rag" secret. Generation matches the evaluation notebook: greedy, repetition_penalty 1.1,
-no_repeat_ngram_size 4, and it stops at the end of my turn (<|im_end|>). Message text is never logged.
+the "twin-rag" secret. Generation matches evaluation_v2: sampling at temperature 0.4, no
+repetition penalties, and it stops at the end of my turn (<|im_end|>). Message text is never logged.
 """
 
 import modal
 
-MODEL_ID = "ahmed2002111622/nilechat-twin-dpo"
+MODEL_ID = "ahmed2002111622/nilechat-twin-dpo-v2"
 MODEL_DIR = "/weights"
 CHATML_END = "<|im_end|>"
 # Must match TWIN_SYSTEM_MESSAGE in llm_engineering/settings.py (the system message the twin was fine-tuned with).
@@ -112,9 +112,8 @@ class Twin:
             output = self.model.generate(
                 **inputs,
                 max_new_tokens=max_new_tokens,
-                do_sample=False,
-                repetition_penalty=1.1,
-                no_repeat_ngram_size=4,
+                do_sample=True,
+                temperature=0.4,
                 eos_token_id=self.end_id,
                 pad_token_id=self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.end_id,
             )
