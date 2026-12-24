@@ -56,6 +56,13 @@ def is_timeout(error: Exception) -> bool:
 def error_response(error: Exception, detail: str) -> HTTPException:
     if is_timeout(error):
         return HTTPException(status_code=504, detail="This took too long. Please try again.")
+    if isinstance(error, openai.RateLimitError):
+        # The LLM provider's own limit (tokens a minute, shared by all visitors), not RATE_LIMIT_PER_MINUTE.
+        return HTTPException(
+            status_code=429,
+            detail="The language model is at its usage limit. Please wait a minute and try again.",
+            headers={"Retry-After": "60"},
+        )
 
     return HTTPException(status_code=500, detail=detail)
 

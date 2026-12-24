@@ -97,7 +97,7 @@ Serves the fine-tuned model behind an API, using RAG at query time — embedding
 | Training infra | AWS SageMaker (book), Google Colab T4 (WhatsApp Twin) |
 | Model & fine-tuning | Hugging Face, TRL, PEFT, Unsloth |
 | RAG / retrieval | LangChain |
-| Serving | FastAPI, Modal (RAG API), AWS SageMaker (CPU endpoint), Groq (LLM) |
+| Serving | FastAPI, Vercel (RAG API), AWS SageMaker (CPU endpoint), Groq (LLM) |
 | CI/CD | GitHub Actions, Docker, Amazon ECR |
 
 ## Design principles
@@ -121,26 +121,28 @@ This project is still in progress.
 | Inference pipeline deployment | Done: my DPO twin on a SageMaker CPU endpoint behind `POST /reply` |
 | MLOps and LLMOps | Done: CI (lint, format, secret scan, tests), CD (Docker image to Amazon ECR), Opik tracing |
 | RAG quality | Done: evaluation set (recall@5, MRR), hybrid search, faithfulness judge, prompt-injection defence (see [Results](#results-rag-pipeline)) |
-| RAG API deployment | Done: live on Modal (see [Try it](#try-it-live-rag-api)) |
+| RAG API deployment | Done: live on Vercel (see [Try it](#try-it-live-rag-api)) |
 
 ### Next
 - Cut the self-query step that Opik traces showed as the main source of latency
 
 ## Try it: live RAG API
 
-The RAG API runs on [Modal](https://modal.com) (slim CPU-only image, scales to zero, so the first request after a quiet period takes a few minutes to start):
+**[Open the live demo](https://twin-rag-api.vercel.app)** and ask a question in the browser.
+
+The RAG API runs on [Vercel](https://vercel.com). Its two small models (embedder and reranker) run on ONNX Runtime there instead of PyTorch, so the app fits Vercel's size limit (see `deploy/vercel/`). It sleeps when nobody uses it, so the first question after a quiet period is slower. You can also call it directly:
 
 ```bash
-curl -X POST https://elmo7andes--twin-rag-api-api.us-east.modal.run/rag \
+curl -X POST https://twin-rag-api.vercel.app/rag \
   -H "Content-Type: application/json" \
   -d '{"query": "What is hybrid search?"}'
 ```
 
-Or use the chat UI against it: `RAG_API_URL=https://elmo7andes--twin-rag-api-api.us-east.modal.run/rag poetry run python -m tools.chat_ui`. Limited to 5 questions per minute per IP.
+Or use the chat UI against it: `RAG_API_URL=https://twin-rag-api.vercel.app/rag poetry run python -m tools.chat_ui`. Limited to 5 questions per minute per IP; the LLM's free plan also limits all visitors together to about 4 questions a minute.
 
 ```mermaid
 flowchart LR
-    U[User question] --> API[FastAPI on Modal<br/>rate limit · timeouts · retry]
+    U[User question] --> API[FastAPI on Vercel<br/>rate limit · timeouts · retry]
     API --> SQ[Self-query<br/>author filter]
     API --> QE[Query expansion]
     SQ --> S[Hybrid search in Qdrant<br/>BM25 + dense, RRF]
