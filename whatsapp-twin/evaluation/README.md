@@ -25,6 +25,12 @@ Evaluates the v2 pipeline (redacted data, SFT on the final reply only, DPO v2) a
 
 How it was designed: three rounds, each fixing the previous one's weaknesses (the table is in the notebook's introduction). CPU test: `python tests/test_eval_v2.py` (19 checks: v1 leakage with redacted names, all systems complete, fair subset, calibration gate, resume without regenerating, refused setting changes, missing v1, judge off, a dead adapter, the votes).
 
+## Picking the next base model: `notebooks/pick_base_model_kaggle.ipynb`
+
+Compares ALLaM-7B, Karnak-6B, Gemma 4 E4B and Nile-Chat-12B, before any training on this data, on the frozen 200 conversations of `evaluation_v2.ipynb`. It runs on Kaggle with every model in 4-bit. The main number is the likelihood of the real reply **per character**, because models with different tokenizers cannot be compared per token. The decision rule is written in the notebook before any result. Blind votes are counted on the PC with `scripts/score_blind_votes.py`.
+
+CPU test on made-up chats, once the two functions in the notebook's Section 2 are written (needs `transformers` 5.27): `python tests/test_pick_base_model.py`.
+
 ## Evaluation design
 
 Three independent kinds of evidence, all **paired** (both models answer the same conversations) and all with **significance tests**:
