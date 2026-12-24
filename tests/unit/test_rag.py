@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import httpx
+import openai
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
@@ -367,6 +368,20 @@ def test_error_details_stay_on_the_server(api) -> None:  # 9.10
 
     assert response.status_code == 500
     assert "secret" not in response.text
+
+
+def test_llm_provider_limit_is_a_429(api) -> None:
+    # Groq's free plan allows a few questions a minute for all visitors together. That is not a server error.
+    request = httpx.Request("POST", "https://llm.example/chat/completions")
+    error = openai.RateLimitError(
+        "org_secret is over its limit", response=httpx.Response(429, request=request), body=None
+    )
+    with mock.patch.object(api, "rag_with_sources", side_effect=error):
+        response = TestClient(api.app).post("/rag", json={"query": "x"})
+
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "60"
+    assert "org_secret" not in response.text
 
 
 def test_slow_requests_do_not_wait_for_each_other(api) -> None:  # 9.14
