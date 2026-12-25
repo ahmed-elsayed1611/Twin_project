@@ -134,7 +134,7 @@ if __name__ == "__main__":
           a.keys() == b.keys() and all(torch.allclose(a[k], b[k], atol=1e-6) for k in a))
 
     timed, text = session(inputs, {"TRAIN_HOURS = 11": "TRAIN_HOURS = 0"}.items())
-    check("running out of time saves and stops", timed["step"] == 1 and os.path.isdir(f"{WORKING}/{RUN}/checkpoints/checkpoint-1"))
+    check("running out of time saves and stops", timed["step"] == 1 and timed["error"] is None and os.path.isdir(f"{WORKING}/{RUN}/checkpoints/checkpoint-1"))
 
     try:
         session(new_inputs(stopped), {'"learning_rate": 3e-4': '"learning_rate": 1e-4'}.items())
@@ -167,6 +167,9 @@ if __name__ == "__main__":
 
     odd, text = session(inputs, {"STOP_AT_STEP = 6": "STOP_AT_STEP = None", "eval_and_save_steps=3": "eval_and_save_steps=4"}.items())
     check("the last step is validated even between two regular ones", odd["eval_history"][-1][0] == odd["planned_steps"] == 6)
+
+    stuck, text = session(inputs, {"STOP_AT_STEP = 6": "STOP_AT_STEP = None", '"learning_rate": 3e-4': '"learning_rate": 0.0'}.items())
+    check("a run that changes nothing is caught at its first full save", "did not change" in stuck["error"])
 
     failed, text = session(inputs, fail_at(1, "RuntimeError('made-up')"))
     check("an error before the first save says there is nothing to continue", not failed["best_checkpoint"] and "no save to continue" in text)
