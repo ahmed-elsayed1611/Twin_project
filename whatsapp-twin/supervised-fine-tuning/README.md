@@ -80,6 +80,26 @@ Before a long run on a larger model, this trains Nile-Chat-12B and ALLaM-7B for 
 
 Test (CPU, made-up chats): `python supervised-fine-tuning/tests/test_time_training.py` (also needs what `evaluation/tests/test_pick_base_model.py` needs). Unsloth and the GPU are not covered.
 
+### Training Nile-Chat-12B: `notebooks/sft_nile_chat_12b_kaggle.ipynb`
+
+Timed on a Kaggle T4: 14.1 s per step, 1,554 steps, about 6.6 hours for one pass over 24,861 samples, 13.8 GB at most (measured before the reply filters below, which leave out about 8%). `MODE = "test"` runs 12 steps and stops itself after 6; a second session continues it. `MODE = "full"` is the real run.
+
+What earlier runs got wrong, and what this notebook does about it:
+
+| Earlier problem | Here |
+|---|---|
+| v1 left 16 checkpoint folders without weights | Every save is opened and checked right after it is written, and the best adapter is loaded from the disk and validated again: same loss, or a warning |
+| Sessions cut off in the middle | It saves and stops before Kaggle's limit. The next session continues with the same weights, optimizer and data order, and skips a last save that is broken |
+| An error lost the output | Errors in training or in the final checks are caught, so the notebook ends normally with its saves |
+| A broken loss hidden from the log (the `Trainer` default) | The run stops at once and keeps the save before it |
+| Two passes: v1 and v2 both got worse in the second | One pass; the save with the lowest validation loss is used |
+| Validating all 2,063 samples took hours | 400 fixed samples, every 150 steps, and once before training |
+| Loss on every token; replies cut or mixed by packing | Only the final reply and its end token count, no packing, and every target is compared with the real reply |
+| v2 wrote `[NAME]` in its replies (about 7% of the training replies held a placeholder) | Replies with a placeholder, and replies over 300 characters, are not used as targets |
+| Continuing with other settings or data | Refused: the settings, the model version and the data checksums must match |
+
+Test (CPU, made-up chats): `python supervised-fine-tuning/tests/test_sft_nile_chat_12b.py`. Unsloth, 4-bit and the GPU are not covered; `MODE = "test"` on Kaggle covers those.
+
 ### Testing v2 before DPO: `notebooks/sft_quick_test_v1_vs_v2.ipynb`
 
 The SFT v2 run stopped at step 1,750 with its best eval loss 2.6385 at checkpoint-1550 (the end of the first pass, as in v1). A first quick test on 60 unseen conversations:
