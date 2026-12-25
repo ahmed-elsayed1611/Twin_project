@@ -313,6 +313,30 @@ def test_answer_comes_with_numbered_sources_in_context_order(api) -> None:  # ci
     }
 
 
+@pytest.mark.parametrize(
+    "answer, number_of_sources",
+    [
+        ("The context doesn't cover this.", 0),
+        ("Sorry, the context doesn\u2019t cover this.", 0),
+        ("Hybrid search merges both [1]. The context doesn't cover this for images.", 1),
+        ("Hybrid search merges both.", 1),
+    ],
+)
+def test_uncovered_question_gets_no_sources(api, answer, number_of_sources) -> None:
+    with (
+        mock.patch.object(retriever.ContextRetriever, "search", return_value=[_chunk("About RAG.")]),
+        mock.patch.object(api, "call_llm_service", return_value=answer),
+    ):
+        response = TestClient(api.app).post("/rag", json={"query": "Best pizza in Cairo?"})
+
+    assert response.json()["answer"] == answer
+    assert len(response.json()["sources"]) == number_of_sources
+
+
+def test_prompt_uses_the_not_covered_sentence_the_api_looks_for(api) -> None:
+    assert api.NOT_COVERED_ANSWER in InferenceExecutor(_FakeEndpoint(), "q", "Chunk 1: ...").prompt
+
+
 def test_wide_citation_brackets_become_square(api) -> None:
     assert api.normalize_citations("Hybrid search【1】 and RRF【2】【3】.") == "Hybrid search[1] and RRF[2][3]."
 
