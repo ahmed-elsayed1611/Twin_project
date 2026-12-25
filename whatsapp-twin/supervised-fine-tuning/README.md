@@ -74,6 +74,12 @@ Then upload the zip to `MyDrive/ahmed_twin/` and run **`notebooks/sft_v2_merge_a
 
 Tests: `python supervised-fine-tuning/tests/test_sft_v2_kaggle.py` (finding the dataset, refusing two or zero datasets and unredacted builds, the zip, then merging it, including refusing to overwrite).
 
+### The next base model: `notebooks/time_training_kaggle.ipynb`
+
+Before a long run on a larger model, this trains Nile-Chat-12B and ALLaM-7B for 20 steps each on Kaggle and estimates the full run: hours of training and validation, and the memory the longest samples need. It saves numbers only. Labels are the same as v2 (final reply only); the models load in 4-bit and use their own chat formats.
+
+Test (CPU, made-up chats): `python supervised-fine-tuning/tests/test_time_training.py` (also needs what `evaluation/tests/test_pick_base_model.py` needs). Unsloth and the GPU are not covered.
+
 ### Testing v2 before DPO: `notebooks/sft_quick_test_v1_vs_v2.ipynb`
 
 The SFT v2 run stopped at step 1,750 with its best eval loss 2.6385 at checkpoint-1550 (the end of the first pass, as in v1). A first quick test on 60 unseen conversations:
