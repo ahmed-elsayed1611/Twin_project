@@ -51,7 +51,7 @@ def session(scale):
     fake.FastModel = sft_test.FastModel
     sys.modules["unsloth"] = fake
     replacements = {'"/kaggle/input"': repr(str(folder / "input")), '"/kaggle/working"': repr(str(working)), '"/tmp/hf"': repr(str(folder / "hf")),
-                    "PER_TASK = 100": "PER_TASK = 10", "MAX_NEW_TOKENS = 220": "MAX_NEW_TOKENS = 8", "BATCH = 8": "BATCH = 4"}
+                    ", 200)": ", 10)", ", 100)": ", 10)", "MAX_NEW_TOKENS = 220": "MAX_NEW_TOKENS = 8", "BATCH = 8": "BATCH = 4"}
     cells = ["".join(c["source"]) for c in json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"] if c["cell_type"] == "code"]
     space, stdout, unused = {"__name__": "__main__"}, io.StringIO(), set(replacements)
     with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
@@ -85,6 +85,9 @@ if __name__ == "__main__":
     check("a large fall that could be chance is not", not verdict([50.0] * 10, [100.0] * 4 + [0.0] * 6)["forgot"])
     check("a better score is not", not verdict([50.0] * 10, [80.0] * 10)["forgot"])
     check("a perfect answer scores 100", space["scores"](["جملة كاملة هنا"], [("", "جملة كاملة هنا")]) == [100.0])
+
+    check("the chats' spelling is not punished", space["scores"](["انا جاي الساعه 5"], [("", "أنا جاي الساعة ٥.")]) == [100.0])
+    check("a wrong word still is", space["scores"](["انا ماشي الساعه 5"], [("", "أنا جاي الساعة ٥.")])[0] < 90)
 
     tiny, text, _ = session(scale=1e-9)
     check("an adapter that changes almost nothing gives the same answers", all(r["same answer"] == 10 and not r["forgot"] for r in tiny["result"].values()) and "go on to DPO" in text)

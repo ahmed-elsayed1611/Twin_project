@@ -8,7 +8,7 @@ Follows the evaluation chapter of the [*LLM Engineer's Handbook*](https://github
 
 ## Did the fine-tuning forget general Egyptian? `notebooks/general_egyptian_check_kaggle.ipynb`
 
-The validation loss only looks at the chats, so it cannot show that general Arabic got worse. This check answers 300 general tasks (Egyptian to English, English to Egyptian, Franco to Arabic letters) without and with the trained adapter and compares the chrF scores. The rule was fixed before the first result: a fall of more than 10% of the untrained score, with the 95% interval below zero, counts as forgetting, and then some general Egyptian is mixed into the training before DPO. CPU test: `python tests/test_general_egyptian_check.py`.
+The validation loss only looks at the chats, so it cannot show that general Arabic got worse. This check answers 500 general tasks (Egyptian to English, English to Egyptian, Franco to Arabic letters) without and with the trained adapter and compares the chrF scores, after bringing both texts to one spelling. The rule was fixed before the first result: a fall of more than 10% of the untrained score, with the 95% interval below zero, counts as forgetting, and then some general Egyptian is mixed into the training before DPO. CPU test: `python tests/test_general_egyptian_check.py`.
 
 ## Version 2: `notebooks/evaluation_v2.ipynb`
 
