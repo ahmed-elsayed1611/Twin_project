@@ -123,6 +123,9 @@ class Settings(BaseSettings):
     )
     # 25 (18 Dec): real WhatsApp replies are short; longer generations rambled and listed names from the chats.
     TWIN_MAX_NEW_TOKENS: int = 25
+    # Modal only: its replies are sampled (temperature 0.4), so another try can turn out safe when the filter
+    # rejects one. SageMaker is greedy and always gets one try. The worst case is this many times the wait.
+    TWIN_REPLY_TRIES: int = 3
 
     # RAG
     TEXT_EMBEDDING_MODEL_ID: str = "sentence-transformers/all-MiniLM-L6-v2"
