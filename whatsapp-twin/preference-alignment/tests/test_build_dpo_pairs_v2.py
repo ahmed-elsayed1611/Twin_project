@@ -8,7 +8,10 @@ import json
 import random
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
+
+import numpy as np
 
 
 HERE = Path(__file__).resolve().parent
@@ -37,6 +40,20 @@ check("2.1 placeholders do not count against an Arabic reply", builder.arabic_ch
 check("2.2 an English reply is not Arabic", builder.arabic_char_ratio("ok see you tomorrow") == 0.0)
 exchanges = builder.dedupe_exchanges(session_a + session_a)
 check("2.3 a repeated exchange is kept once", len(exchanges) == len(session_a))
+
+sent = Counter({"تمام يا باشا": 2, "عند الدكتور": 1, "ماشي": 1, "هكلمك لما اخلص الشغل": 2})
+check("2.4 a short reply sent twice fits any conversation, a specific one does not",
+      [builder.why_not_usable(reply, sent) for reply in sent] == ["fits_any_conversation", None, "too_short", None])
+
+# Reply lengths like the real ones: many of a single word, a few very long
+rng = random.Random(0)
+letters = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي"
+mixed = [{"id": str(i), "messages": [{"role": "system", "content": "s"}, {"role": "user", "content": f"سؤال {i}"},
+          {"role": "assistant", "content": "".join(rng.choices(letters, k=min(280, max(2, round(rng.lognormvariate(3, 0.9))))))}]}
+         for i in range(3000)]
+one_hot = lambda texts: np.eye(4096, dtype="float32")[np.random.default_rng(0).integers(0, 4096, len(texts))]  # noqa: E731
+_, stats = builder.build_pairs(mixed, one_hot, rng, 1500, 0.5, 0.5, builder.count_replies(mixed))
+check("2.5 the length does not tell which reply is the real one", 0.45 < stats["real_is_shorter"] < 0.55, stats)
 
 # 3. A full build
 with tempfile.TemporaryDirectory() as tmp:

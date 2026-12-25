@@ -17,6 +17,20 @@ preference-alignment/
 └── README.md
 ```
 
+
+## DPO for the next Twin: Nile-Chat-12B on Kaggle
+
+| Step | Notebook | GPU |
+|---|---|---|
+| 1. Build the pairs | [`build_dpo_pairs_kaggle.ipynb`](notebooks/build_dpo_pairs_kaggle.ipynb) | none |
+| 2. Train | [`dpo_nile_chat_12b_kaggle.ipynb`](notebooks/dpo_nile_chat_12b_kaggle.ipynb) | T4, about 5 hours (estimate) |
+
+It continues training the [SFT adapter](../supervised-fine-tuning) with a preference loss and an anchor on the real reply. The loss is written in the notebook, on the plain `Trainer`, because library updates twice hid or renamed the DPO settings. A session that stops is continued by adding the notebook's own output as an input.
+
+**Pairs, version 4.** Version 3 gave a hint away: a real reply could be one word, a wrong one had at least 15 characters, so the real reply was the shorter one in 60 to 62% of the pairs. Both sides now follow the same rules, and very short replies that were sent more than once ("they fit any conversation") are left out of both. The final test is also reported by length, because a model that only learned "shorter is better" would gain in one group and lose in the other. The v2 pairs below were built with the old rule, so part of v2's gain may come from length.
+
+**Tests** (CPU, tiny random model, made-up chats): `python tests/test_dpo_nile_chat_12b.py` and `python tests/test_build_dpo_pairs_v2.py`.
+
 ## Version 2: DPO on top of SFT v2
 
 The v1 results below (v7) stay as they are: that model was trained on the unredacted data, on top of SFT v1. v2 is the DPO stage of the retrained pipeline: [SFT v2](../supervised-fine-tuning#version-2-notebookssft_nilechat_v2ipynb) (redacted data, loss on the final reply only) → DPO v2 → the evaluation.

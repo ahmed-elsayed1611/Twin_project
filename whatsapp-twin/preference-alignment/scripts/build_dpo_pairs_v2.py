@@ -16,6 +16,8 @@ What changed from the v4 builder, and why:
   - Each split draws its negatives from its own replies, so a dev or test reply never appears in another split.
   - A rejected reply must also be unlike the last message it is paired against (`--max-prompt-similarity`):
     a reply that answers that message is a plausible reply, not a clear negative.
+  - Version 4: chosen and rejected follow the same rules (`usable`). Before, a real reply could be a single word
+    while a rejected one had at least 15 characters, so the real one was shorter in 60% of the pairs.
   - Placeholders such as [NAME] are ignored when measuring how Arabic a reply is.
   - Every output comes with manifest.json: SHA-256 of the input files (the notebook checks them against SFT v2's
     run summary), settings, counts and skip reasons. Nothing private is printed.
@@ -40,8 +42,9 @@ from typing import Callable, Optional, Sequence
 
 import numpy as np
 
-BUILDER_VERSION = 3
-MIN_CANDIDATE_LEN = 15          # characters: drops universal replies (اه / لا / تمام) that fit any conversation
+BUILDER_VERSION = 4
+MIN_REPLY_LEN = 6               # characters: a shorter reply says too little to be right or wrong
+UNIVERSAL_LEN = 15              # a reply shorter than this that was sent more than once (تمام يا حبيبي) fits any conversation
 MAX_REPLY_LEN = 300             # characters: longer ones are pasted text, and the Nile-Chat SFT leaves them out too
 MIN_ARABIC_CHAR_RATIO = 0.5     # of the letters, after removing placeholders
 LENGTH_RATIO_BANDS = [(0.4, 2.5), (0.25, 4.0), (0.15, 6.5)]  # rejected/chosen length, tried narrowest first
@@ -122,21 +125,20 @@ def arabic_char_ratio(text: str) -> float:
     return sum("؀" <= c <= "ۿ" for c in letters) / len(letters)
 
 
-def build_pool(records: Sequence[dict]) -> tuple[list[str], Counter]:
-    """Distinct replies that can serve as a negative."""
-    pool, seen, dropped = [], set(), Counter()
-    for record in records:
-        text = record["messages"][-1]["content"].strip()
-        if text in seen:
-            continue
-        seen.add(text)
-        if len(text) < MIN_CANDIDATE_LEN:
-            dropped["too_short"] += 1
-        elif arabic_char_ratio(text) < MIN_ARABIC_CHAR_RATIO:
-            dropped["not_arabic"] += 1
-        else:
-            pool.append(text)
-    return pool, dropped
+def count_replies(records: Sequence[dict]) -> Counter:
+    """How often each reply was sent, over all exchanges."""
+    return Counter(r["messages"][-1]["content"].strip() for r in dedupe_exchanges(records))
+
+
+def why_not_usable(reply: str, sent: Counter) -> Optional[str]:
+    """The same rule for chosen and rejected replies, so that neither side can be recognized by its length."""
+    if len(reply) < MIN_REPLY_LEN:
+        return "too_short"
+    if len(reply) < UNIVERSAL_LEN and sent[reply] > 1:
+        return "fits_any_conversation"
+    if arabic_char_ratio(reply) < MIN_ARABIC_CHAR_RATIO:
+        return "not_arabic"
+    return None
 
 
 def pick_negative(chosen: str, chosen_vec: np.ndarray, prompt_vec: np.ndarray, pool: Sequence[str],
@@ -164,12 +166,14 @@ def pick_negative(chosen: str, chosen_vec: np.ndarray, prompt_vec: np.ndarray, p
 
 
 def build_pairs(records: Sequence[dict], embed: Embed, rng: random.Random, limit: Optional[int],
-                max_similarity: float, max_prompt_similarity: float, group_of: Optional[dict] = None
+                max_similarity: float, max_prompt_similarity: float, sent: Counter, group_of: Optional[dict] = None
                 ) -> tuple[list[dict], dict]:
     """Pairs for one split, with negatives drawn from that split's own replies."""
     all_exchanges = dedupe_exchanges(records)
-    exchanges = [r for r in all_exchanges if teachable(r)]   # used for both the chosen and the rejected replies
-    pool, pool_dropped = build_pool(exchanges)
+    can_teach = [r for r in all_exchanges if teachable(r)]
+    reasons = [why_not_usable(r["messages"][-1]["content"].strip(), sent) for r in can_teach]
+    exchanges = [r for r, reason in zip(can_teach, reasons, strict=True) if reason is None]   # for both the chosen and the rejected replies
+    pool = list(dict.fromkeys(r["messages"][-1]["content"].strip() for r in exchanges))
     if len(pool) < 20:
         raise ValueError(f"Only {len(pool)} usable negatives -- too few to build pairs.")
     pool_vecs = embed(pool)
@@ -203,14 +207,16 @@ def build_pairs(records: Sequence[dict], embed: Embed, rng: random.Random, limit
 
     stats = {
         "exchanges": len(exchanges),
-        "placeholder_or_too_long": len(all_exchanges) - len(exchanges),
+        "placeholder_or_too_long": len(all_exchanges) - len(can_teach),
         "negative_pool": len(pool),
-        "pool_dropped": dict(pool_dropped),
+        "not_usable": dict(Counter(reason for reason in reasons if reason)),
         "pairs": len(pairs),
         "skipped": dict(skipped),
     }
     if pairs:
+        shorter, longer = (sum(sign * (len(p["chosen"]) - len(p["rejected"])) < 0 for p in pairs) for sign in (1, -1))
         stats.update({
+            "real_is_shorter": round(shorter / max(shorter + longer, 1), 3),   # 0.5 means that the length tells nothing
             "mean_chars_chosen": round(float(np.mean([len(p["chosen"]) for p in pairs])), 1),
             "mean_chars_rejected": round(float(np.mean([len(p["rejected"]) for p in pairs])), 1),
             "mean_similarity": round(float(np.mean([p["similarity"] for p in pairs])), 3),
@@ -289,7 +295,8 @@ def main(argv: Optional[Sequence[str]] = None, embed: Optional[Embed] = None) ->
     train_records, val_records = load_jsonl(train_path), load_jsonl(val_path)
     dev_records, test_records, split_info = split_validation(val_records, dev_records_target=args.dev_pairs * 2, rng=rng)
 
-    settings = {"max_similarity": args.max_similarity, "max_prompt_similarity": args.max_prompt_similarity}
+    sent = count_replies(train_records + val_records)
+    settings = {"sent": sent, "max_similarity": args.max_similarity, "max_prompt_similarity": args.max_prompt_similarity}
     train_pairs, train_stats = build_pairs(train_records, embed, rng, args.train_pairs, **settings)
     dev_pairs, dev_stats = build_pairs(dev_records, embed, rng, args.dev_pairs, group_of=split_info["group_of"], **settings)
     test_pairs, test_stats = build_pairs(test_records, embed, rng, None, group_of=split_info["group_of"], **settings)
@@ -333,8 +340,8 @@ def main(argv: Optional[Sequence[str]] = None, embed: Optional[Embed] = None) ->
             "redacted": True,
             "private_names_count": audit["config"]["private_names_count"],
         },
-        "settings": {**settings, "train_pairs": args.train_pairs, "dev_pairs": args.dev_pairs, "seed": args.seed,
-                     "embedding_model": args.embedding_model, "min_candidate_len": MIN_CANDIDATE_LEN, "max_reply_len": MAX_REPLY_LEN,
+        "settings": {"max_similarity": args.max_similarity, "max_prompt_similarity": args.max_prompt_similarity, "train_pairs": args.train_pairs, "dev_pairs": args.dev_pairs, "seed": args.seed,
+                     "embedding_model": args.embedding_model, "min_reply_len": MIN_REPLY_LEN, "universal_len": UNIVERSAL_LEN, "max_reply_len": MAX_REPLY_LEN,
                      "min_arabic_char_ratio": MIN_ARABIC_CHAR_RATIO, "length_ratio_bands": LENGTH_RATIO_BANDS},
         "split": {"validation_conversations": split_info["groups"], "dev_conversations": len(dev_groups),
                   "test_conversations": len(test_groups)},
