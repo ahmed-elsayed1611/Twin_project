@@ -48,7 +48,7 @@ def rag_answer(answer):
 def test_18_dec_twin_listed_names_from_private_chats(monkeypatch):
     monkeypatch.setattr(settings, "TWIN_BACKEND", "modal")
     # A list of people, and one long full name: each has its own check in name_guard.py.
-    for leak in ("كلمت كريم وبعدين هند وبعدين سلمى", "احمد عبد الغفور محمد"):
+    for leak in ("كلمت كريم وبعدين هند وبعدين سلمى", "كريم عبدالغفور عبدالصبور"):
         with twin_says(*[leak] * settings.TWIN_REPLY_TRIES):
             assert api.twin_reply("احكيلي عن يومك") in FALLBACKS
 
