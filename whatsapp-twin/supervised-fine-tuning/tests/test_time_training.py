@@ -78,6 +78,9 @@ if __name__ == "__main__":
     example = space["build_example"](tokenizer, end_id, [m("system", "s"), m("assistant", "x"), m("user", "فينك"), m("user", "رد"), m("assistant", "ربع ساعة")])
     trained = tokenizer.decode([t for t, label in zip(example["input_ids"], example["labels"]) if label != -100])
     check("only the final reply and its end token are trained", trained == "ربع ساعة<|im_end|>")
+    split_letter, joined = ([m("system", "s"), m("user", "a"), m("assistant", reply)] for reply in ("\u0627\u0653ه", "\u0622ه"))
+    check("a letter stored in two parts is trained as one",
+          space["build_example"](tokenizer, end_id, split_letter) == space["build_example"](tokenizer, end_id, joined))
     check("a reply after your own message is left out",
           space["build_example"](tokenizer, end_id, [m("system", "s"), m("user", "a"), m("assistant", "b"), m("assistant", "c")]) is None)
     check("the estimate adds up: 1,600 samples = 100 steps of 36 s = 1 h",
