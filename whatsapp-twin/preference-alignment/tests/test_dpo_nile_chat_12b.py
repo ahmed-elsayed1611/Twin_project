@@ -45,7 +45,7 @@ def session(inputs, changes=None):
                     "passes=1, eval_and_save_steps=3": "eval_and_save_steps=2, passes=1",
                     "STOP_AT_STEP = 6": "STOP_AT_STEP = 4", '"dev": 16, "test": 16': '"dev": 8, "test": 12',
                     '"warmup_steps": 10': '"warmup_steps": 1', '"learning_rate": 2e-5': '"learning_rate": 1e-3',
-                    "max_new_tokens=60": "max_new_tokens=5"}
+                    "max_new_tokens=60": "max_new_tokens=5", "torch.cuda.reset_peak_memory_stats()": "pass"}
     for old, new in (changes or {}).items():
         replacements = {**{k: v for k, v in replacements.items() if k != old}, old: new}
     cells = ["".join(c["source"]) for c in json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"] if c["cell_type"] == "code"]
