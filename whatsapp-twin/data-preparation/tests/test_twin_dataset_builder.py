@@ -143,6 +143,17 @@ class WhatsAppDatasetBuilderTests(unittest.TestCase):
         self.assertEqual(audit["config"]["private_names_count"], 3)
         self.assertNotIn("زكريا", json.dumps(audit, ensure_ascii=False))
 
+    def test_private_names_next_to_punctuation_or_a_joined_ya_are_redacted(self):
+        output_dir, audit = self.build_from_text(
+            "22/3/2023, 10:00 AM - Contact: فين زكريا؟ ولا زكريا، مش عارفه يازكريا\n"
+            "22/3/2023, 10:02 AM - Ahmed: كلم زكريا؛ دلوقتي\n",
+            private_names=["زكريا"],
+        )
+        sample_text = (output_dir / "all_samples.json").read_text(encoding="utf-8")
+        self.assertNotIn("زكريا", sample_text)
+        self.assertIn("[NAME]؟", sample_text)
+        self.assertEqual(audit["pii_redactions"]["NAME"], 4)
+
     def test_six_and_seven_digit_numbers_are_redacted(self):
         output_dir, _ = self.build_from_text(
             "22/3/2023, 10:00 AM - Contact: الكود 482913 والطلب ١٢٣٤٥٦٧ والسعر 12.5\n"
