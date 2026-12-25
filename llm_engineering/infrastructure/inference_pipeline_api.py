@@ -217,7 +217,9 @@ def twin_reply(message: str) -> str:
     def generate() -> str:
         if settings.TWIN_BACKEND == "modal":
             result = modal_twin_reply(message)
-            stats.update({k: result[k] for k in ("input_tokens", "output_tokens", "seconds") if k in result})
+            for key in ("input_tokens", "output_tokens", "seconds"):
+                if key in result:
+                    stats[key] = stats.get(key, 0) + result[key]  # added up over all tries
 
             return result["reply"]
         llm = LLMInferenceSagemakerEndpoint(
@@ -226,16 +228,19 @@ def twin_reply(message: str) -> str:
 
         return TwinReplyExecutor(llm, message).execute()
 
-    # Generation is greedy, so a second try would give the same reply: one try, then the filter's fallback.
+    # Modal samples, so a rejected reply is worth another try. SageMaker is greedy: it would repeat the same reply.
+    tries = settings.TWIN_REPLY_TRIES if settings.TWIN_BACKEND == "modal" else 1
     # find_names blocks name lists and full names (the 18 Dec leak); the filter then answers with a fallback.
-    reply, outcome = safe_reply(generate, find_names=find_names, tries=1)
+    reply, outcome = safe_reply(generate, find_names=find_names, tries=tries)
     logger.info(
-        "Twin reply: backend={} total_s={:.2f} gpu_s={} input_tokens={} output_tokens={} fallback={} problems={}",
+        "Twin reply: backend={} total_s={:.2f} gpu_s={} input_tokens={} output_tokens={} attempts={} fallback={} "
+        "problems={}",
         settings.TWIN_BACKEND,
         time.perf_counter() - started,
         stats.get("seconds"),
         stats.get("input_tokens"),
         stats.get("output_tokens"),
+        outcome["attempts"],
         outcome["fallback"],
         outcome["rejected"],
     )

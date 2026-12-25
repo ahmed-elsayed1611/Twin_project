@@ -70,6 +70,40 @@ def test_reply_filter_falls_back_on_an_unsafe_reply(monkeypatch):
     assert reply in api_fallbacks()
 
 
+def test_modal_retries_until_a_reply_is_safe(monkeypatch):
+    monkeypatch.setattr(settings, "TWIN_BACKEND", "modal")
+    replies = [modal_result("رقمي 01012345678"), modal_result("تمام")]
+    with (
+        mock.patch.object(api, "modal_twin_reply", side_effect=replies) as remote,
+        mock.patch.object(api.logger, "info") as info,
+    ):
+        assert api.twin_reply("hi") == "تمام"
+
+    assert remote.call_count == 2
+    line = info.call_args.args[0].format(*info.call_args.args[1:])
+    assert "gpu_s=0.8 input_tokens=100 output_tokens=12 attempts=2 fallback=False" in line
+
+
+def test_modal_falls_back_after_the_last_try(monkeypatch):
+    monkeypatch.setattr(settings, "TWIN_BACKEND", "modal")
+    with mock.patch.object(api, "modal_twin_reply", return_value=modal_result("رقمي 01012345678")) as remote:
+        assert api.twin_reply("hi") in api_fallbacks()
+
+    assert remote.call_count == settings.TWIN_REPLY_TRIES
+
+
+def test_sagemaker_is_greedy_so_it_tries_once(monkeypatch):
+    monkeypatch.setattr(settings, "TWIN_BACKEND", "sagemaker")
+    with (
+        mock.patch.object(api, "LLMInferenceSagemakerEndpoint"),
+        mock.patch.object(api, "TwinReplyExecutor") as executor,
+    ):
+        executor.return_value.execute.return_value = "رقمي 01012345678"
+        assert api.twin_reply("hi") in api_fallbacks()
+
+    assert executor.return_value.execute.call_count == 1
+
+
 def api_fallbacks():
     from llm_engineering.model.inference.reply_filter import FALLBACKS
 
