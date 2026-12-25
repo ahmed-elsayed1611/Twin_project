@@ -1,0 +1,155 @@
+# The checks between a code change and production: bugs -> privacy -> security -> reliability -> gate.
+# Free tools only, no keys. This file is reusable: another repository calls it like production-gate.yaml does, with
+#
+#     uses: ahmed-elsayed1611/Twin_project/.github/workflows/checks.yaml@main
+#
+# Every input is optional except `python-project`. A stage without its input says "skipped" and passes.
+name: Checks
+
+on:
+  workflow_call:
+    inputs:
+      python-project:
+        description: Folder with the pyproject.toml and uv.lock of what goes online.
+        type: string
+        required: true
+      source:
+        description: Folders with the code to scan for security mistakes, separated by spaces.
+        type: string
+        default: "."
+      incident-command:
+        description: Command that runs one test per past incident. It runs with the packages of `python-project`.
+        type: string
+        default: ""
+      smoke-command:
+        description: Command that starts the app and checks it. It runs with the packages of `python-project`.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.11.32"
+  # The privacy and vulnerability scripts live in this repository. It tests its own copy; others get main's.
+  CHECKS_REPO: ahmed-elsayed1611/Twin_project
+
+jobs:
+  bugs:
+    name: 1. Bugs (past incidents)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run one test per past incident
+        env:
+          COMMAND: ${{ inputs.incident-command }}
+          PROJECT: ${{ inputs.python-project }}
+        run: |
+          if [ -z "$COMMAND" ]; then echo "::notice::Skipped: no incident-command given."; exit 0; fi
+          pipx install "uv==$UV_VERSION"
+          uv run --project "$PROJECT" --frozen --with pytest==8.3.5 bash -c "$COMMAND"
+
+  privacy:
+    name: 2. Privacy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CHECKS_REPO }}
+          ref: ${{ github.repository == env.CHECKS_REPO && github.sha || 'main' }}
+          path: .checks
+          persist-credentials: false
+      - name: Look for private files, chats, phone numbers and notebook outputs
+        run: python3 .checks/tools/checks/privacy_check.py
+
+  security:
+    name: 3. Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.24.3"
+      GITLEAKS_SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the secret scan reads the whole history
+          persist-credentials: false
+      - name: Secrets in the code and in its whole history
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  /tmp/gitleaks.tgz" | sha256sum --check
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks git . --redact --no-banner
+      - uses: actions/checkout@v4
+        if: ${{ !cancelled() }}
+        with:
+          repository: ${{ env.CHECKS_REPO }}
+          ref: ${{ github.repository == env.CHECKS_REPO && github.sha || 'main' }}
+          path: .checks
+          persist-credentials: false
+      - name: Install the scanners
+        if: ${{ !cancelled() }}
+        run: |
+          pipx install "uv==$UV_VERSION"
+          pipx install bandit==1.9.4
+          pipx install pip-audit==2.10.1
+      - name: Security mistakes in the code
+        if: ${{ !cancelled() }}
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          config=(); if [ -f .bandit.yaml ]; then config=(-c .bandit.yaml); fi
+          read -ra folders <<< "$SOURCE"
+          # -ll: medium and high severity only
+          bandit "${config[@]}" -q -ll -r "${folders[@]}" -x ./.checks
+      - name: New packages with known holes
+        if: ${{ !cancelled() }}
+        env:
+          PROJECT: ${{ inputs.python-project }}
+          BASE: origin/${{ github.base_ref || github.event.repository.default_branch }}
+        run: python3 .checks/tools/checks/new_vulnerabilities.py --project "$PROJECT" --base "$BASE"
+
+  reliability:
+    name: 4. Reliability
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start the app without keys and check how it behaves
+        env:
+          COMMAND: ${{ inputs.smoke-command }}
+          PROJECT: ${{ inputs.python-project }}
+        run: |
+          if [ -z "$COMMAND" ]; then echo "::notice::Skipped: no smoke-command given."; exit 0; fi
+          pipx install "uv==$UV_VERSION"
+          uv run --project "$PROJECT" --frozen --with uvicorn==0.30.6 bash -c "$COMMAND"
+
+  gate:
+    name: 5. Production gate
+    runs-on: ubuntu-latest
+    needs: [bugs, privacy, security, reliability]
+    if: ${{ always() }} # without this, a failed stage would skip the gate, and GitHub counts skipped as passed
+    steps:
+      - name: Every stage must be green
+        env:
+          BUGS: ${{ needs.bugs.result }}
+          PRIVACY: ${{ needs.privacy.result }}
+          SECURITY: ${{ needs.security.result }}
+          RELIABILITY: ${{ needs.reliability.result }}
+        run: |
+          failed=0
+          for stage in BUGS PRIVACY SECURITY RELIABILITY; do
+            echo "$stage: ${!stage}" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+            [ "${!stage}" = success ] || failed=1
+          done
+          exit "$failed"

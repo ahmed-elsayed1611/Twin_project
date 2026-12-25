@@ -29,5 +29,6 @@ convention = "google"
 
 [lint.per-file-ignores]
 "deploy/modal_twin.py" = ["T201"]  # measure() prints timing numbers
+"tools/checks/*.py" = ["T201"]  # their printed report is the point
 # Measurement scripts run by hand; printing their results is the point.
 "tools/{collect_faithfulness,faithfulness_judge,injection_test,latency_test,temperature_test}.py" = ["T201"]

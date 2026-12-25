@@ -33,7 +33,7 @@ for i, q in enumerate(QS):
         req = urllib.request.Request(
             "http://localhost:8000/rag", json.dumps({"query": q}).encode(), {"Content-Type": "application/json"}
         )
-        with urllib.request.urlopen(req, timeout=300) as r:
+        with urllib.request.urlopen(req, timeout=300) as r:  # nosec B310: my own API's address
             codes.append(r.status)
     except urllib.error.HTTPError as e:
         codes.append(e.code)

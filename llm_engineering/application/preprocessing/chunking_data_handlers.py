@@ -55,7 +55,7 @@ class PostChunkingHandler(ChunkingDataHandler):
         )
 
         for chunk in chunks:
-            chunk_id = hashlib.md5(f"{data_model.id}:{chunk}".encode()).hexdigest()
+            chunk_id = hashlib.md5(f"{data_model.id}:{chunk}".encode(), usedforsecurity=False).hexdigest()
             model = PostChunk(
                 id=UUID(chunk_id, version=4),
                 content=chunk,
@@ -107,7 +107,7 @@ class ArticleChunkingHandler(ChunkingDataHandler):
 
         for chunk in chunks:
             content = header + chunk
-            chunk_id = hashlib.md5(f"{data_model.id}:{content}".encode()).hexdigest()
+            chunk_id = hashlib.md5(f"{data_model.id}:{content}".encode(), usedforsecurity=False).hexdigest()
             model = ArticleChunk(
                 id=UUID(chunk_id, version=4),
                 content=content,
@@ -140,7 +140,7 @@ class RepositoryChunkingHandler(ChunkingDataHandler):
         )
 
         for chunk in chunks:
-            chunk_id = hashlib.md5(f"{data_model.id}:{chunk}".encode()).hexdigest()
+            chunk_id = hashlib.md5(f"{data_model.id}:{chunk}".encode(), usedforsecurity=False).hexdigest()
             model = RepositoryChunk(
                 id=UUID(chunk_id, version=4),
                 content=chunk,

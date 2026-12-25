@@ -1,0 +1,5 @@
+# Settings of the static security scan (bandit), used by .github/workflows/checks.yaml.
+skips:
+  # Models and datasets are downloaded without a fixed version. Accepted for now: they come from known publishers or
+  # from my own private repository. To remove this line, add revision="<commit>" to every download.
+  - B615
