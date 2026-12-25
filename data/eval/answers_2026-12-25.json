@@ -1,0 +1,549 @@
+[
+  {
+    "id": 2,
+    "seconds": 14.5,
+    "answer": "A batch size of 16 provided the best inference speedup on the Nvidia A‑series GPUs [1]",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/reduce-your-pytorchs-code-latency?r=1ttoeh"
+      },
+      {
+        "id": 2,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/reduce-your-pytorchs-code-latency?r=1ttoeh"
+      },
+      {
+        "id": 3,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/reduce-your-pytorchs-code-latency?r=1ttoeh"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "seconds": 2.2,
+    "answer": "Qdrant supports vector dimensions of up to 645,536 [2]",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Paul Iusztin",
+        "platform": "medium",
+        "link": "https://medium.com/decodingml/the-4-advanced-rag-algorithms-you-must-know-to-implement-5d0c7f1199d2"
+      },
+      {
+        "id": 2,
+        "author": "Paul Iusztin",
+        "platform": "medium",
+        "link": "https://medium.com/decodingml/the-4-advanced-rag-algorithms-you-must-know-to-implement-5d0c7f1199d2"
+      },
+      {
+        "id": 3,
+        "author": "Paul Iusztin",
+        "platform": "medium",
+        "link": "https://medium.com/decodingml/a-real-time-retrieval-system-for-rag-on-social-media-data-9cc01d50a2a0"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "seconds": 2.2,
+    "answer": "The MineRL environment processes actions at a rate of **20 actions per second**[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/create-a-bot-to-find-diamonds-in-minecraft-d836606a993a"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/create-a-bot-to-find-diamonds-in-minecraft-d836606a993a"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/create-a-bot-to-find-diamonds-in-minecraft-d836606a993a"
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "seconds": 2.5,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 20,
+    "seconds": 2.5,
+    "answer": "The process described generated **100 synthetic input examples** with a teacher LLM to build the fine‑tuning Q&A dataset[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/dml-how-do-you-generate-a-q-and-a?r=1ttoeh"
+      },
+      {
+        "id": 2,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/problems-deploying-your-ml-models?r=1ttoeh"
+      },
+      {
+        "id": 3,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/dml-how-do-you-generate-a-q-and-a?r=1ttoeh"
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "seconds": 2.4,
+    "answer": "The Q4_K_M quantized Llama model is about 3.3 times smaller than the FP16 version, with the FP16 model occupying 13.5 GB and the Q4_K_M model only 4.08 GB[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/quantize-llama-models-with-ggml-and-llama-cpp-3612dfbcc172"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "mlabonne.github.io",
+        "link": "https://mlabonne.github.io/blog/posts/2024-07-29_Finetune_Llama31.html"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/quantize-llama-models-with-ggml-and-llama-cpp-3612dfbcc172"
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "seconds": 2.1,
+    "answer": "The YouTube channel highlighted for delivering two‑minute summaries of machine‑learning research papers is **Two Minute Papers**[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/how-to-start-machine-learning-for-developers-in-2022-390af12b193f"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/how-to-start-machine-learning-for-developers-in-2022-390af12b193f"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/how-to-start-machine-learning-for-developers-in-2022-390af12b193f"
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "seconds": 2.1,
+    "answer": "The PubMed dataset used in the GraphSAGE tutorial has **60 training nodes**[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/introduction-to-graphsage-in-python-a9e7f9ecf9d7"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/introduction-to-graphsage-in-python-a9e7f9ecf9d7"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/graph-attention-networks-in-python-975736ac5c0c"
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "seconds": 2.3,
+    "answer": "The encoder‑only model that produces 384‑dimensional embeddings for the news chunks is **MiniLM L6 v2** from the Sentence‑Transformers library[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/dml-how-to-implement-a-streaming?r=1ttoeh"
+      },
+      {
+        "id": 2,
+        "author": "Paul Iusztin",
+        "platform": "medium",
+        "link": "https://medium.com/decodingml/sota-python-streaming-pipelines-for-fine-tuning-llms-and-rag-in-real-time-82eb07795b87"
+      },
+      {
+        "id": 3,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/dml-why-and-what-do-you-need-a-streaming?r=1ttoeh"
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "seconds": 8.2,
+    "answer": "The CiteSeer dataset contains **48 isolated nodes**[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/graph-attention-networks-in-python-975736ac5c0c"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/graph-attention-networks-in-python-975736ac5c0c"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/introduction-to-graphsage-in-python-a9e7f9ecf9d7"
+      }
+    ]
+  },
+  {
+    "id": 50,
+    "seconds": 9.0,
+    "answer": "When quantizing a model to 4 bits with GPTQ, the configuration uses a **group_size of 128**[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/4-bit-quantization-with-gptq-36b0f4f02c34"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/4-bit-quantization-with-gptq-36b0f4f02c34"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/4-bit-quantization-with-gptq-36b0f4f02c34"
+      }
+    ]
+  },
+  {
+    "id": 55,
+    "seconds": 1.8,
+    "answer": "The ECOS solver allocated **34,439** to Google Ads in the optimal marketing‑budget solution[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/the-art-of-spending-optimizing-your-marketing-budget-with-nonlinear-optimization-6c8a39afb3c2"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/the-art-of-spending-optimizing-your-marketing-budget-with-nonlinear-optimization-6c8a39afb3c2"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/the-art-of-spending-optimizing-your-marketing-budget-with-nonlinear-optimization-6c8a39afb3c2"
+      }
+    ]
+  },
+  {
+    "id": 56,
+    "seconds": 8.1,
+    "answer": "Kaggle’s introductory machine‑learning course includes **7 quick tutorials** with exercises[1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/how-to-start-machine-learning-for-developers-in-2022-390af12b193f"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/how-to-start-machine-learning-for-developers-in-2022-390af12b193f"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/how-to-start-machine-learning-for-developers-in-2022-390af12b193f"
+      }
+    ]
+  },
+  {
+    "id": 58,
+    "seconds": 2.3,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 59,
+    "seconds": 9.3,
+    "answer": "To build an AI that can locate diamonds in Minecraft you can follow the workflow described in the article:\n\n1. **Set up the MineRL environment** – MineRL lets you launch Minecraft from Python and interact with it through OpenAI Gym. Create the environment with the “ObtainDiamond” task and a fixed seed, e.g.:  \n   ```python\n   env = gym.make('MineRLObtainDiamond-v0')\n   env.seed(21)\n   ```  \n   [2]\n\n2. **Start with a scripted bot** – Write a simple script that performs the basic early‑game actions so you become familiar with the MineRL API. The script should:\n   - Craft planks and sticks.  \n   - Build a crafting table.  \n   - Make a wooden pickaxe.  \n   - Mine the stone that is directly below you.  \n   - Use the stone to craft a stone pickaxe, which can then mine iron ore.  \n   This scripted sequence demonstrates how to issue actions to the environment and verifies that the bot can progress through the early stages of the game.  \n   [3]\n\n3. **Extend the script toward diamond hunting** – After the stone and iron pickaxes are obtained, the script can be expanded to:\n   - Craft a furnace and smelt iron to get an iron pickaxe.  \n   - Dig deeper into the world, looking for diamond ore while avoiding lava.  \n   The article notes that this approach works but the outcome is highly random because diamond deposits are rare.  \n   [3]\n\n4. **Train a reinforcement‑learning (RL) agent** – Once you have a working scripted baseline, replace the hard‑coded actions with an RL policy that learns to replicate (or improve upon) the sequence. The article mentions two “backbone” techniques that can be used for the intelligent agent, though it does not list them explicitly. The MineRL library provides the necessary observation and action spaces for training.  \n   [2]\n\n5. **Look at prior research for guidance** – The MineRL Diamond 2021 Competition (Kanervisto et al.) explored several sophisticated solutions, including end‑to‑end deep‑learning architectures. Reviewing those papers can give you ideas for model design, reward shaping, and curriculum learning.  \n   [3]\n\n6. **Expect difficulty** – According to the article, even the top teams in the competition were unable to consistently find diamonds, indicating that the problem is challenging and may require extensive training time, clever exploration strategies, and possibly hierarchical agents (e.g., separate agents for iron pickaxe creation and diamond hunting).  \n   [3]\n\n**Summary of steps**\n\n- Install MineRL and create the `MineRLObtainDiamond-v0` gym environment (seed 21).  \n- Write a scripted bot that crafts basic tools, mines stone, then iron, and finally digs deeper for diamonds.  \n- Use this script as a demonstration and baseline for training an RL agent with MineRL’s APIs.  \n- Study the MineRL Diamond 2021 Competition solutions for advanced techniques.  \n- Be prepared for a high degree of randomness and difficulty; consistent diamond discovery has not yet been achieved by any team.  \n\nAll information above is taken directly from the provided context.",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/create-a-bot-to-find-diamonds-in-minecraft-d836606a993a"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/create-a-bot-to-find-diamonds-in-minecraft-d836606a993a"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/create-a-bot-to-find-diamonds-in-minecraft-d836606a993a"
+      }
+    ]
+  },
+  {
+    "id": 60,
+    "seconds": 2.9,
+    "answer": "A language model first turns the input text into token IDs with a tokenizer such as Byte‑Pair Encoding [1].  \nThose token IDs are fed into the model (e.g., GPT‑2), which computes **logits** for every possible next token [1].  \nThe logits are passed through a **softmax** function, turning them into a probability distribution over the vocabulary [1].  \nThe model then selects the token with the highest probability (or samples from the distribution, depending on the decoding strategy) as the next word or sub‑word [1].  \n\nBecause the model is **autoregressive**, it repeats this process—using the newly chosen token together with the previous context—to predict each subsequent token in the sequence [1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/decoding-strategies-in-large-language-models-9733a8f70539"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/fine-tune-your-own-llama-2-model-in-a-colab-notebook-df9823a04a32"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/decoding-strategies-in-large-language-models-9733a8f70539"
+      }
+    ]
+  },
+  {
+    "id": 61,
+    "seconds": 2.6,
+    "answer": "A 7‑billion‑parameter model in FP16 needs roughly 14 GB just to hold its weights (7 b × 2 bytes ≈ 14 GB) [1]. In practice you’ll need a GPU with at least 16 GB of VRAM, because the extra memory is required for optimizer states, gradients, and activation overhead [1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/fine-tune-your-own-llama-2-model-in-a-colab-notebook-df9823a04a32"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/create-mixtures-of-experts-with-mergekit-11b318c99562"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/create-mixtures-of-experts-with-mergekit-11b318c99562"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "seconds": 8.7,
+    "answer": "A production Retrieval‑Augmented Generation (RAG) pipeline is typically divided into three stages:\n\n1. **Ingestion** – cleaning, chunking, embedding, and loading the source data into a vector database [2]  \n2. **Retrieval** – querying the vector database to pull relevant context for a user’s query [2]  \n3. **Generation** – attaching the retrieved context to a prompt and passing it to an LLM to produce the final answer [2]  \n\nThese three stages correspond to the “Retriever” and “Generator” components described for RAG pipelines [1].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/2-key-llmops-concepts?r=1ttoeh"
+      },
+      {
+        "id": 2,
+        "author": "Paul Iusztin",
+        "platform": "medium",
+        "link": "https://medium.com/decodingml/the-4-advanced-rag-algorithms-you-must-know-to-implement-5d0c7f1199d2"
+      },
+      {
+        "id": 3,
+        "author": "Paul Iusztin",
+        "platform": "medium",
+        "link": "https://medium.com/decodingml/an-end-to-end-framework-for-production-ready-llm-systems-by-building-your-llm-twin-2cc6bb01141f"
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "seconds": 3.4,
+    "answer": "**How to build a domain‑specific Q & A dataset in ≤ 30 minutes for fine‑tuning a specialised LLM**\n\n1. **Create a few seed examples** – Write a small set of manually‑filled input examples (the “teacher” prompts) that illustrate the kind of questions and context you need. These will be used for few‑shot prompting [1].\n\n2. **Expand the inputs with a powerful “teacher” LLM**  \n   * Choose a strong model (e.g., GPT‑4, Falcon 180B) [1].  \n   * Prompt it to generate many more input examples that follow the same pattern as your seeds (e.g., “Generate 100 more examples with the following pattern: USER CONTEXT 1 … QUESTION 1 … USER CONTEXT 2 …”). In the article the authors generated 100 examples, but you can generate any N you need [1].\n\n3. **(Optional) Enrich the inputs with external context** – Use Retrieval‑Augmented Generation (RAG) to add relevant news or domain information to each input example before answering [1].\n\n4. **Generate the answers** – Run the same teacher LLM on all N expanded inputs to produce the corresponding answers. This step turns the raw prompts into a full Q & A pair for each example [1].\n\n5. **Review for quality** – If desired, have a domain expert inspect and refine the generated pairs to ensure high quality [2].\n\n6. **Fine‑tune a smaller, specialised LLM** – Use the resulting Q & A dataset to fine‑tune a compact model (e.g., Falcon 7B) on the niche task (such as financial advising). This is called *finetuning with distillation*: the large teacher creates the data, the smaller student learns from it [2].\n\nFollowing these steps—seed creation, teacher‑driven expansion, optional RAG enrichment, teacher‑generated answers, and a quick quality check—lets you produce a synthetic, domain‑specific Q & A dataset in under half an hour, ready for fine‑tuning a specialised LLM [1][2].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/dml-how-do-you-generate-a-q-and-a?r=1ttoeh"
+      },
+      {
+        "id": 2,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/dml-how-do-you-generate-a-q-and-a?r=1ttoeh"
+      },
+      {
+        "id": 3,
+        "author": "Paul Iusztin",
+        "platform": "decodingml.substack.com",
+        "link": "https://decodingml.substack.com/p/dml-how-do-you-generate-a-q-and-a?r=1ttoeh"
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "seconds": 2.6,
+    "answer": "GraphSAGE was created to tackle the **scalability problem of graph neural networks on very large graphs** –‑ the difficulty of training GNNs when the graph contains millions or billions of nodes and edges. It provides a fast architecture that can process massive amounts of data by using neighbor‑sampling and mini‑batching, enabling efficient training on graphs of the size used by Pinterest (3 billion nodes, 18 billion edges) and UberEats (hundreds of thousands of restaurants and tens of millions of users) [1][2].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/introduction-to-graphsage-in-python-a9e7f9ecf9d7"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/introduction-to-graphsage-in-python-a9e7f9ecf9d7"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/introduction-to-graphsage-in-python-a9e7f9ecf9d7"
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "seconds": 2.7,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 44,
+    "seconds": 2.4,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 45,
+    "seconds": 8.3,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 46,
+    "seconds": 8.4,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 47,
+    "seconds": 8.1,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 101,
+    "seconds": 8.8,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 102,
+    "seconds": 8.0,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 103,
+    "seconds": 8.4,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 104,
+    "seconds": 8.4,
+    "answer": "FlashAttention speeds up transformers by implementing a “clever fusion of GPU operations,” which boosts the model’s execution speed while also reducing its memory usage[2].",
+    "sources": [
+      {
+        "id": 1,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/a-beginners-guide-to-llm-fine-tuning-4bae7d4da672"
+      },
+      {
+        "id": 2,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/a-beginners-guide-to-llm-fine-tuning-4bae7d4da672"
+      },
+      {
+        "id": 3,
+        "author": "Maxime Labonne",
+        "platform": "maximelabonne.substack.com",
+        "link": "https://maximelabonne.substack.com/p/exllamav2-the-fastest-library-to-run-llms-32aeda294d26"
+      }
+    ]
+  },
+  {
+    "id": 105,
+    "seconds": 8.7,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  },
+  {
+    "id": 106,
+    "seconds": 2.5,
+    "answer": "The context doesn't cover this.",
+    "sources": []
+  }
+]
