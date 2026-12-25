@@ -40,8 +40,9 @@ from typing import Callable, Optional, Sequence
 
 import numpy as np
 
-BUILDER_VERSION = 2
+BUILDER_VERSION = 3
 MIN_CANDIDATE_LEN = 15          # characters: drops universal replies (اه / لا / تمام) that fit any conversation
+MAX_REPLY_LEN = 300             # characters: longer ones are pasted text, and the Nile-Chat SFT leaves them out too
 MIN_ARABIC_CHAR_RATIO = 0.5     # of the letters, after removing placeholders
 LENGTH_RATIO_BANDS = [(0.4, 2.5), (0.25, 4.0), (0.15, 6.5)]  # rejected/chosen length, tried narrowest first
 MAX_ATTEMPTS_PER_BAND = 20
@@ -105,6 +106,12 @@ def dedupe_exchanges(records: Sequence[dict]) -> list[dict]:
     return list(kept.values())
 
 
+def teachable(record: dict) -> bool:
+    """The same rule as the Nile-Chat SFT: a reply with a placeholder teaches the model to write "[NAME]"."""
+    reply = record["messages"][-1]["content"].strip()
+    return len(reply) <= MAX_REPLY_LEN and not PLACEHOLDER_PATTERN.search(reply)
+
+
 # ---------------------------------------------------------------- negatives
 
 
@@ -160,7 +167,8 @@ def build_pairs(records: Sequence[dict], embed: Embed, rng: random.Random, limit
                 max_similarity: float, max_prompt_similarity: float, group_of: Optional[dict] = None
                 ) -> tuple[list[dict], dict]:
     """Pairs for one split, with negatives drawn from that split's own replies."""
-    exchanges = dedupe_exchanges(records)
+    all_exchanges = dedupe_exchanges(records)
+    exchanges = [r for r in all_exchanges if teachable(r)]   # used for both the chosen and the rejected replies
     pool, pool_dropped = build_pool(exchanges)
     if len(pool) < 20:
         raise ValueError(f"Only {len(pool)} usable negatives -- too few to build pairs.")
@@ -195,6 +203,7 @@ def build_pairs(records: Sequence[dict], embed: Embed, rng: random.Random, limit
 
     stats = {
         "exchanges": len(exchanges),
+        "placeholder_or_too_long": len(all_exchanges) - len(exchanges),
         "negative_pool": len(pool),
         "pool_dropped": dict(pool_dropped),
         "pairs": len(pairs),
@@ -325,7 +334,7 @@ def main(argv: Optional[Sequence[str]] = None, embed: Optional[Embed] = None) ->
             "private_names_count": audit["config"]["private_names_count"],
         },
         "settings": {**settings, "train_pairs": args.train_pairs, "dev_pairs": args.dev_pairs, "seed": args.seed,
-                     "embedding_model": args.embedding_model, "min_candidate_len": MIN_CANDIDATE_LEN,
+                     "embedding_model": args.embedding_model, "min_candidate_len": MIN_CANDIDATE_LEN, "max_reply_len": MAX_REPLY_LEN,
                      "min_arabic_char_ratio": MIN_ARABIC_CHAR_RATIO, "length_ratio_bands": LENGTH_RATIO_BANDS},
         "split": {"validation_conversations": split_info["groups"], "dev_conversations": len(dev_groups),
                   "test_conversations": len(test_groups)},

@@ -98,9 +98,13 @@ with tempfile.TemporaryDirectory() as tmp:
                 record = {"id": f"shared-{name}-{copy}", "messages": [*opening, {"role": "assistant", "content": f"{reply} {copy}"}]}
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
     manifest = builder.main(["--data-dir", str(data_dir), "--output-dir", str(tmp / "p4"), "--train-pairs", "1000",
-                             "--dev-pairs", "10"], embed=fake_embed)
+                             "--dev-pairs", "20"], embed=fake_embed)
     pairs = {n: builder.load_jsonl(tmp / "p4" / f"{n}.jsonl") for n in ("train", "dev", "test")}
     train_keys = {json.dumps(p["prompt_messages"], ensure_ascii=False) for p in pairs["train"]}
+    replies = [p[side] for rows in pairs.values() for p in rows for side in ("chosen", "rejected")]
+    check("4.3 no reply on either side holds a placeholder", not any(builder.PLACEHOLDER_PATTERN.search(x) for x in replies))
+    reply = lambda text: {"messages": [{"role": "assistant", "content": text}]}  # noqa: E731
+    check("4.4 replies over 300 characters are left out", builder.teachable(reply("ا" * 300)) and not builder.teachable(reply("ا" * 301)))
     check("5.1 a shared opening prompt no longer stops the build", "prompt_overlap_removed" in manifest)
     check("5.2 no dev or test prompt is also in train",
           not any(json.dumps(p["prompt_messages"], ensure_ascii=False) in train_keys for p in pairs["dev"] + pairs["test"]))
