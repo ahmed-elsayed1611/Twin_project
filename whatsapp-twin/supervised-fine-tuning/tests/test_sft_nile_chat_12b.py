@@ -12,6 +12,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -22,6 +23,7 @@ sys.path.insert(0, HERE)
 sys.path.append(os.path.join(HERE, "..", "..", "evaluation", "tests"))   # last: it has its own harness.py
 import torch  # noqa: E402
 from harness import FastLanguageModel, write_project  # noqa: E402
+import pandas as pd  # noqa: E402
 from safetensors.torch import load_file  # noqa: E402
 from test_pick_base_model import model_for, tokenizer_for  # noqa: E402
 
@@ -37,6 +39,7 @@ class FastModel(FastLanguageModel):
 
 
 DOWNLOADS = []
+SPACE = {}   # the last session's variables
 
 
 def download(model_id):
@@ -45,6 +48,23 @@ def download(model_id):
     if len(DOWNLOADS) == 1:
         raise ConnectionError("made-up network failure")
     return "/tmp/hf/snapshots/made-up-version"
+
+
+def general_table(name):
+    """Made-up general tasks. One of them is also in the test part, and one reply is too long."""
+    split = "test" if name.startswith("test") else "train"
+    tasks = [(f"ترجملي للانجليزي: كلمة {i}", f"word {i} is easy") for i in range(8 if split == "test" else 40)]
+    tasks = [(f"{p} للاختبار", f"test {r}") for p, r in tasks[:-1]] + tasks[-1:] if split == "test" else tasks + [("سؤال طويل", "كلام " * 200)]
+    return [{"dataset": source, "messages": [{"role": "user", "content": p}, {"role": "assistant", "content": r}]} for source in SOURCES for p, r in tasks]
+
+
+SOURCES = ["short-translation_arzen", "tulu-arabic_gpt4_alpaca", "a source that is not used"]
+
+
+def general_download(data, path, **kwargs):
+    file = os.path.join(tempfile.mkdtemp(), "part.parquet")
+    pd.DataFrame(general_table(os.path.basename(path))).to_parquet(file)
+    return file
 
 
 def session(inputs, changes=()):
@@ -57,7 +77,7 @@ def session(inputs, changes=()):
     replacements = {'MODE = "full"  ': 'MODE = "test"  ', '"/kaggle/input"': repr(inputs), '"/kaggle/working"': repr(WORKING), '"/tmp/hf"': repr(WORKING + "/../hf"),
                     '"adamw_8bit"': '"adamw_torch"', "bf16=bf16, fp16=not bf16": "use_cpu=True",
                     "time.sleep(60 * attempt)": "pass", "0.85 * len": "0.5 * len", "12 * SAMPLES_PER_STEP": "48", "STOP_AT_STEP = 6": "STOP_AT_STEP = 4",
-                    "eval_and_save_steps=3": "eval_and_save_steps=2",
+                    "eval_and_save_steps=3": "eval_and_save_steps=2", '"eval_samples": 100': '"eval_samples": 4',
                     '"per_device_train_batch_size": 2': '"per_device_train_batch_size": 1', **dict(changes)}
     with open(NOTEBOOK, encoding="utf-8") as f:
         cells = ["".join(c["source"]) for c in json.load(f)["cells"] if c["cell_type"] == "code"]
@@ -67,13 +87,17 @@ def session(inputs, changes=()):
             source = "\n".join(line for line in source.split("\n") if not line.startswith("!") and '"No GPU' not in line)
             for old, new in replacements.items():
                 source = source.replace(old, new)
+            source = re.sub(r'"sources": \{.*?\}', f'"sources": {dict.fromkeys(SOURCES[:2], 500)}', source, flags=re.DOTALL)
             exec(compile(source, "<cell>", "exec"), space)
             if "AutoTokenizer" in source and "import" in source:
                 space["AutoTokenizer"] = types.SimpleNamespace(from_pretrained=tokenizer_for)
-                space["snapshot_download"] = download
+                space["snapshot_download"], space["hf_hub_download"] = download, general_download
     run = RUN if space["MODE"] == "test" else RUN.replace("test", "full")
     with open(f"{WORKING}/{run}/run_summary.json", encoding="utf-8") as f:
-        return json.load(f), stdout.getvalue()
+        summary = json.load(f)
+    SPACE.clear()
+    SPACE.update(space)
+    return summary, stdout.getvalue()
 
 
 def new_inputs(earlier=None):
@@ -122,6 +146,20 @@ if __name__ == "__main__":
     check("the best adapter gives the same loss after loading it from the disk",
           abs(whole["best_loss_after_reload"] - min(loss for _, loss in whole["eval_history"][1:])) < 1e-3 and "WARNING: the two" not in text)
 
+    general = SPACE["pick_general"](10)
+    prompts = {split: {x[0]["content"] for x in rows} for split, rows in general.items()}
+    check("general tasks: the asked number, from the listed sources, validation kept apart",
+          len(general["train"]) == 10 and len(general["validation"]) == 4 and all(x[0]["role"] == "user" for x in general["train"]))
+    everything = SPACE["pick_general"](70)   # nearly all there is: 39 usable tasks a source
+    texts = {x["content"] for rows in everything.values() for messages in rows for x in messages}
+    check("tasks from the test part and long replies are left out", "word 7 is easy" not in texts and max(map(len, texts)) <= 350)
+    example = SPACE["general"]["train"][0]
+    shown = SPACE["tokenizer"].decode(example["input_ids"])
+    check("a general task is taught without a system message", "ترجملي" in shown and "system" not in shown.lower())
+    check("general Egyptian is one sample in ten, and has its own loss at every validation",
+          abs(whole["general"]["train"] / (len(SPACE["train"])) - 0.10) < 0.03
+          and [step for step, _ in whole["general_history"]][:len(whole["eval_history"])] == [step for step, _ in whole["eval_history"]])
+
     first, text = session(inputs)
     stopped = keep_output()
     check("the run stops halfway and says so", not first["finished"] and first["step"] == 4 and "NOT FINISHED" in text)
@@ -154,7 +192,7 @@ if __name__ == "__main__":
     def fail_at(step, error):
         return {"        out_of_time = time.time()": f"        if state.global_step == {step}: raise {error}\n        out_of_time = time.time()"}.items()
 
-    session(new_inputs(broken), fail_at(5, "RuntimeError('made-up')"))
+    session(new_inputs(broken), fail_at(7, "RuntimeError('made-up')"))
     check("and the broken one is removed", newest not in os.listdir(f"{WORKING}/{RUN}/checkpoints"))
 
     failed, text = session(inputs, fail_at(3, "torch.cuda.OutOfMemoryError('made-up')"))
@@ -167,7 +205,7 @@ if __name__ == "__main__":
     check("a failed reload is reported and the output is kept", failed["finished"] and failed["best_loss_after_reload"] is None and "WARNING: the two" in text)
 
     odd, text = session(inputs, {"STOP_AT_STEP = 6": "STOP_AT_STEP = None", "eval_and_save_steps=3": "eval_and_save_steps=4"}.items())
-    check("the last step is validated even between two regular ones", odd["eval_history"][-1][0] == odd["planned_steps"] == 6)
+    check("the last step is validated even between two regular ones", odd["eval_history"][-1][0] == odd["planned_steps"] == 7)
 
     stuck, text = session(inputs, {"STOP_AT_STEP = 6": "STOP_AT_STEP = None", '"learning_rate": 3e-4': '"learning_rate": 0.0'}.items())
     check("a run that changes nothing is caught at its first full save", "did not change" in stuck["error"])
@@ -178,9 +216,9 @@ if __name__ == "__main__":
     nan, text = session(inputs, {"raise ValueError(f": "raise ValueError(f", "math.isfinite(float(logs[name]))": "math.isfinite(float('nan') if state.global_step == 3 else float(logs[name]))"}.items())
     check("a broken loss stops the run and keeps the save before it", "at step 3" in nan["error"] and nan["best_checkpoint"] == "checkpoint-2")
 
-    worse, text = session(inputs, {"STOP_AT_STEP = 6": "STOP_AT_STEP = None", 'round(h["eval_loss"], 4)': 'round(h["eval_loss"] + h["step"], 4)'}.items())
+    worse, text = session(inputs, {"STOP_AT_STEP = 6": "STOP_AT_STEP = None", 'round(h["eval_chats_loss"], 4)': 'round(h["eval_chats_loss"] + h["step"], 4)'}.items())
     check("training that makes the model worse is reported", worse["finished"] and "not better than the untrained model" in text)
 
     full, text = session(inputs, {'MODE = "full"  ': 'MODE = "full"  '}.items())
     check("the full mode trains on every kept sample and never stops itself",
-          full["finished"] and full["train_samples"] is None and full["planned_steps"] == -(-full["train"]["kept"] // 8))
+          full["finished"] and full["train_samples"] is None and full["planned_steps"] == -(-(full["train"]["kept"] + full["general"]["train"]) // 8))
