@@ -1,0 +1,21 @@
+# Data files that are public on purpose. tools/checks/privacy_check.py refuses every other data file, so a private
+# chat can't slip in. Before adding a line, open the file and read it. Never list a chat, a name or a phone number.
+
+# Public articles, posts and repositories of the book's authors, and the datasets made from them.
+data/artifacts/*.json
+data/data_warehouse_raw_data/*.json
+# Questions and results of the RAG tests, about those same articles.
+data/eval/*.json
+study-guide/graphs/*.json
+
+# Settings and lists of packages.
+.vscode/settings.json
+*requirements*.txt
+# Counts and settings of the DPO pairs, no messages.
+whatsapp-twin/preference-alignment/dpo_v2_pairs/manifest.json
+
+# Made-up chat lines: examples and tests of the code that reads WhatsApp exports.
+whatsapp-twin/data-preparation/DATA_CONTRACT.md
+whatsapp-twin/data-preparation/src/twin_dataset_builder.py
+whatsapp-twin/zenml-ingestion-prototype/llm_engineering/tests/test_whatsapp_extraction.py
+whatsapp-twin/data-preparation/tests/test_twin_dataset_builder.py

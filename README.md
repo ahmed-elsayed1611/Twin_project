@@ -226,6 +226,18 @@ Each fix has a unit test in `tests/unit/test_rag.py`.
 
 **CI/CD with GitHub Actions.** Every pull request runs a secret scan (gitleaks), lint and format checks (ruff), and the tests. Every merge into `main` builds the Docker image and pushes it to Amazon ECR, using an IAM user that can only push to that one repository.
 
+**Checks before production.** Every pull request to `main` also goes through four stages and a gate ([`checks.yaml`](.github/workflows/checks.yaml)). They use free tools and no keys:
+
+| Stage | What it checks |
+|---|---|
+| 1. Bugs | One test for every problem that really happened ([`test_past_incidents.py`](tests/unit/test_past_incidents.py)) |
+| 2. Privacy | No data file that isn't listed in [`.privacy-allow`](.privacy-allow), no chat lines, phone numbers or notebook outputs |
+| 3. Security | No secrets in the whole git history (gitleaks), no risky code (bandit), no new package with a known hole (pip-audit) |
+| 4. Reliability | The app starts exactly as on Vercel, and when a service is down it gives a clean error without internal details |
+| 5. Gate | Green only when all four are green |
+
+The workflow is reusable: another repository can call it with `uses: ahmed-elsayed1611/Twin_project/.github/workflows/checks.yaml@main`.
+
 **Monitoring with Opik.** Every RAG request is traced step by step. Getting traces to arrive at all took two fixes: the old client created trace timestamps in the year 2202, which the server rejected, and the project name had to be passed in code. The traces then showed that one step, the self-query LLM call, took about 61 seconds.
 
 ## Credits

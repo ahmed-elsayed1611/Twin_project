@@ -1,0 +1,27 @@
+# Runs the stages of checks.yaml on every pull request to main, which Vercel puts online after the merge.
+name: Before production
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yaml
+    with:
+      python-project: deploy/vercel
+      source: llm_engineering deploy tools steps pipelines
+      # Both commands run with the packages and the two search models that go online, not with the PC's PyTorch.
+      incident-command: >-
+        python deploy/vercel/build.py &&
+        RAG_MODEL_BACKEND=onnx ONNX_MODELS_DIR=deploy/vercel/models
+        python -m pytest -q tests/unit/test_past_incidents.py tests/unit/test_privacy_check.py
+      smoke-command: python deploy/vercel/build.py && python tools/checks/smoke_api.py
