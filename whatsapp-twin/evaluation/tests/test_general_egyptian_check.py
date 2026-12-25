@@ -51,7 +51,7 @@ def session(scale):
     fake.FastModel = sft_test.FastModel
     sys.modules["unsloth"] = fake
     replacements = {'"/kaggle/input"': repr(str(folder / "input")), '"/kaggle/working"': repr(str(working)), '"/tmp/hf"': repr(str(folder / "hf")),
-                    "PER_TASK = 100": "PER_TASK = 10", "MAX_NEW_TOKENS = 160": "MAX_NEW_TOKENS = 8", "BATCH = 8": "BATCH = 4"}
+                    "PER_TASK = 100": "PER_TASK = 10", "MAX_NEW_TOKENS = 220": "MAX_NEW_TOKENS = 8", "BATCH = 8": "BATCH = 4"}
     cells = ["".join(c["source"]) for c in json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"] if c["cell_type"] == "code"]
     space, stdout, unused = {"__name__": "__main__"}, io.StringIO(), set(replacements)
     with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
