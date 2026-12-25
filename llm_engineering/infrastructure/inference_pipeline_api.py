@@ -1,3 +1,4 @@
+import re
 import secrets
 import time
 from functools import cache
@@ -37,6 +38,8 @@ app = FastAPI()
 # Returned instead of calling the model when retrieval finds nothing: without context the model would answer
 # from memory, which is the problem RAG is there to solve.
 NO_CONTEXT_ANSWER = "I couldn't find anything about this in the knowledge base, so I won't guess."
+# What the RAG prompt tells the model to say when the retrieved chunks don't answer the question.
+NOT_COVERED_ANSWER = "The context doesn't cover this."
 
 
 def is_timeout(error: Exception) -> bool:
@@ -99,6 +102,15 @@ def sources_from(documents: list[EmbeddedChunk]) -> list[Source]:
     ]
 
 
+def is_not_covered(answer: str) -> bool:
+    """True when the model says the chunks don't answer the question. An answer that covers a part of the question
+    and cites a chunk is still an answer, so it keeps its sources."""
+
+    says_not_covered = NOT_COVERED_ANSWER.rstrip(".").lower() in answer.replace("\u2019", "'").lower()
+
+    return says_not_covered and not re.search(r"\[\d+\]", answer)
+
+
 class ReplyRequest(BaseModel):
     message: str
 
@@ -158,7 +170,12 @@ def rag_with_sources(query: str) -> tuple[str, list[Source]]:
         },
     )
 
-    return normalize_citations(answer), sources_from(documents)
+    answer = normalize_citations(answer)
+    # The search always returns its nearest chunks, even for an off-topic question. Listing them as sources under
+    # "the context doesn't cover this" would suggest that they are relevant.
+    sources = [] if is_not_covered(answer) else sources_from(documents)
+
+    return answer, sources
 
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
