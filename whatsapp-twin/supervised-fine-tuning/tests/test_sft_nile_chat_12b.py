@@ -54,7 +54,7 @@ def session(inputs, changes=()):
     fake = types.ModuleType("unsloth")
     fake.__version__, fake.FastModel, fake.is_bfloat16_supported = "fake", FastModel, lambda: True
     sys.modules["unsloth"] = fake
-    replacements = {'"/kaggle/input"': repr(inputs), '"/kaggle/working"': repr(WORKING), '"/tmp/hf"': repr(WORKING + "/../hf"),
+    replacements = {'MODE = "full"  ': 'MODE = "test"  ', '"/kaggle/input"': repr(inputs), '"/kaggle/working"': repr(WORKING), '"/tmp/hf"': repr(WORKING + "/../hf"),
                     '"adamw_8bit"': '"adamw_torch"', "bf16=bf16, fp16=not bf16": "use_cpu=True",
                     "time.sleep(60 * attempt)": "pass", "0.85 * len": "0.5 * len", "12 * SAMPLES_PER_STEP": "48", "STOP_AT_STEP = 6": "STOP_AT_STEP = 4",
                     "eval_and_save_steps=3": "eval_and_save_steps=2",
@@ -71,7 +71,8 @@ def session(inputs, changes=()):
             if "AutoTokenizer" in source and "import" in source:
                 space["AutoTokenizer"] = types.SimpleNamespace(from_pretrained=tokenizer_for)
                 space["snapshot_download"] = download
-    with open(f"{WORKING}/{RUN}/run_summary.json", encoding="utf-8") as f:
+    run = RUN if space["MODE"] == "test" else RUN.replace("test", "full")
+    with open(f"{WORKING}/{run}/run_summary.json", encoding="utf-8") as f:
         return json.load(f), stdout.getvalue()
 
 
@@ -179,3 +180,7 @@ if __name__ == "__main__":
 
     worse, text = session(inputs, {"STOP_AT_STEP = 6": "STOP_AT_STEP = None", 'round(h["eval_loss"], 4)': 'round(h["eval_loss"] + h["step"], 4)'}.items())
     check("training that makes the model worse is reported", worse["finished"] and "not better than the untrained model" in text)
+
+    full, text = session(inputs, {'MODE = "full"  ': 'MODE = "full"  '}.items())
+    check("the full mode trains on every kept sample and never stops itself",
+          full["finished"] and full["train_samples"] is None and full["planned_steps"] == -(-full["train"]["kept"] // 8))
