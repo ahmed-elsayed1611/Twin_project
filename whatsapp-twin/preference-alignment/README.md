@@ -31,6 +31,7 @@ The v1 results below (v7) stay as they are: that model was trained on the unreda
 | Dev/test negatives could come from the other split's replies | Each split draws negatives from its own replies |
 | A rejected reply could still answer the last message | Also refused if too similar **to the last message** (`--max-prompt-similarity 0.5`) |
 | `[NAME]` placeholders made Arabic replies look non-Arabic | Placeholders are ignored when measuring the Arabic ratio |
+| v2 wrote `[NAME]` in its replies | Since builder version 3, replies with a placeholder or over 300 characters are used on neither side, as in the Nile-Chat-12B SFT |
 | Prompts pre-templated with the original tokenizer (needed a Hugging Face login) | Pairs store **messages**; the notebook applies SFT v2's own chat template, so prompts match SFT v2's training exactly. No tokenizer or login needed here |
 
 ### The notebook: `dpo_v2.ipynb`
@@ -59,11 +60,13 @@ python scripts/build_dpo_pairs_v2.py --data-dir ../data-preparation/outputs/reda
 
 Upload `train.jsonl`, `dev.jsonl`, `test.jsonl` and `manifest.json` from `dpo_v2_pairs/` to `MyDrive/ahmed_twin/dpo_v2/pairs/`, then run `notebooks/dpo_v2.ipynb` on a T4 (Run all; after a disconnect, Run all again). Results go to `MyDrive/ahmed_twin/dpo_v2/runs/<RUN_NAME>/`; v1's `MyDrive/DPO/` is never written.
 
+For the Nile-Chat-12B model, `notebooks/build_dpo_pairs_kaggle.ipynb` builds the pairs on Kaggle (CPU, private notebook), next to the data the SFT used.
+
 ### Tests (CPU, no GPU, no private data)
 
 ```bash
 pip install -r ../supervised-fine-tuning/tests/requirements-test.txt trl==1.15.0
-python tests/test_build_dpo_pairs_v2.py   # 21 checks: grouping, splits, leaks, refusals, shared openings
+python tests/test_build_dpo_pairs_v2.py   # 23 checks: grouping, splits, leaks, refusals, shared openings
 python tests/test_dpo_v2.py               # 22 checks: the notebook's real cells with the real TRL DPOTrainer
 python tests/test_dpo_v2_test30.py        # 16 checks: the 30-message blind test notebook
 ```
