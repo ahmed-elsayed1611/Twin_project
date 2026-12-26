@@ -1,0 +1,298 @@
+[
+  {
+    "id": 2,
+    "type": "specific",
+    "question": "What batch size gave the best PyTorch inference speedup on Nvidia A-series GPUs?",
+    "facts": [
+      "16"
+    ],
+    "links": [
+      "https://decodingml.substack.com/p/reduce-your-pytorchs-code-latency?r=1ttoeh"
+    ]
+  },
+  {
+    "id": 6,
+    "type": "specific",
+    "question": "What is the maximum vector dimension that Qdrant supports?",
+    "facts": [
+      "645536",
+      "65536"
+    ],
+    "links": [
+      "https://decodingml.substack.com/p/the-4-advanced-rag-algorithms-you?r=1ttoeh",
+      "https://medium.com/decodingml/the-4-advanced-rag-algorithms-you-must-know-to-implement-5d0c7f1199d2"
+    ]
+  },
+  {
+    "id": 12,
+    "type": "specific",
+    "question": "At what rate does the MineRL environment process actions per second?",
+    "facts": [
+      "20"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/create-a-bot-to-find-diamonds-in-minecraft-d836606a993a"
+    ]
+  },
+  {
+    "id": 14,
+    "type": "specific",
+    "question": "Which open-source LLM is fine-tuned in the LLM Twin course?",
+    "facts": [
+      "Mistral"
+    ],
+    "links": [
+      "https://decodingml.substack.com/p/the-llm-twin-free-course-on-production?r=1ttoeh",
+      "https://decodingml.substack.com/p/a-blueprint-for-designing-production?r=1ttoeh",
+      "https://medium.com/decodingml/architect-scalable-and-cost-effective-llm-rag-inference-pipelines-73b94ef82a99",
+      "https://decodingml.substack.com/p/architect-scalable-and-cost-effective?r=1ttoeh"
+    ]
+  },
+  {
+    "id": 20,
+    "type": "specific",
+    "question": "How many synthetic input examples were generated with a teacher LLM to build a fine-tuning Q&A dataset?",
+    "facts": [
+      "100"
+    ],
+    "links": [
+      "https://decodingml.substack.com/p/dml-how-do-you-generate-a-q-and-a?r=1ttoeh"
+    ]
+  },
+  {
+    "id": 25,
+    "type": "specific",
+    "question": "How much smaller is a Q4_K_M quantized Llama model than the FP16 version?",
+    "facts": [
+      "3.3"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/quantize-llama-models-with-ggml-and-llama-cpp-3612dfbcc172"
+    ]
+  },
+  {
+    "id": 29,
+    "type": "specific",
+    "question": "Which YouTube channel is highlighted for delivering two‑minute summaries of machine‑learning research papers?",
+    "facts": [
+      "Two Minute Papers"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/how-to-start-machine-learning-for-developers-in-2022-390af12b193f"
+    ]
+  },
+  {
+    "id": 32,
+    "type": "specific",
+    "question": "How many training nodes does the PubMed dataset have in a GraphSAGE tutorial?",
+    "facts": [
+      "60"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/introduction-to-graphsage-in-python-a9e7f9ecf9d7"
+    ]
+  },
+  {
+    "id": 34,
+    "type": "specific",
+    "question": "Which encoder model creates 384-dimensional embeddings for news chunks in a streaming pipeline?",
+    "facts": [
+      "MiniLM"
+    ],
+    "links": [
+      "https://decodingml.substack.com/p/dml-how-to-implement-a-streaming?r=1ttoeh"
+    ]
+  },
+  {
+    "id": 36,
+    "type": "specific",
+    "question": "How many isolated nodes does the CiteSeer dataset have?",
+    "facts": [
+      "48"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/graph-attention-networks-in-python-975736ac5c0c"
+    ]
+  },
+  {
+    "id": 50,
+    "type": "later_specific",
+    "question": "What group_size value is used when quantizing a model to 4 bits with GPTQ?",
+    "facts": [
+      "128"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/4-bit-quantization-with-gptq-36b0f4f02c34"
+    ]
+  },
+  {
+    "id": 55,
+    "type": "later_specific",
+    "question": "In a marketing budget optimization with the ECOS solver, how much budget goes to Google Ads?",
+    "facts": [
+      "34439"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/the-art-of-spending-optimizing-your-marketing-budget-with-nonlinear-optimization-6c8a39afb3c2"
+    ]
+  },
+  {
+    "id": 56,
+    "type": "later_specific",
+    "question": "How many quick tutorials are included in Kaggle's introductory machine learning course?",
+    "facts": [
+      "7",
+      "seven"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/how-to-start-machine-learning-for-developers-in-2022-390af12b193f"
+    ]
+  },
+  {
+    "id": 58,
+    "type": "later_specific",
+    "question": "Which Chrome driver version (including the full version number) is downloaded in the Dockerfile used for the Lambda environment?",
+    "facts": [
+      "119.0.6045.105"
+    ],
+    "links": [
+      "https://decodingml.substack.com/p/highly-scalable-data-ingestion-architecture?r=1ttoeh"
+    ]
+  },
+  {
+    "id": 59,
+    "type": "paraphrased",
+    "question": "How do I create an AI that finds diamonds in Minecraft?",
+    "facts": [
+      "MineRL"
+    ],
+    "links": []
+  },
+  {
+    "id": 60,
+    "type": "paraphrased",
+    "question": "How does a language model choose which word to write next?",
+    "facts": [
+      "softmax"
+    ],
+    "links": []
+  },
+  {
+    "id": 61,
+    "type": "paraphrased",
+    "question": "How much graphics card memory do I need to run a 7-billion-parameter model?",
+    "facts": [
+      "14",
+      "16"
+    ],
+    "links": []
+  },
+  {
+    "id": 5,
+    "type": "simple",
+    "question": "Which stages make up a production Retrieval‑Augmented Generation (RAG) pipeline?",
+    "facts": [
+      "ingestion"
+    ],
+    "links": []
+  },
+  {
+    "id": 19,
+    "type": "simple",
+    "question": "How can you generate a Q&A dataset in under 30 minutes to fine-tune a specialised LLM?",
+    "facts": [
+      "teacher"
+    ],
+    "links": []
+  },
+  {
+    "id": 31,
+    "type": "simple",
+    "question": "What problem does GraphSAGE address when applying graph neural networks to very large graphs?",
+    "facts": [
+      "sampling"
+    ],
+    "links": []
+  },
+  {
+    "id": 43,
+    "type": "no_answer",
+    "question": "What GPU did Paul Iusztin use to train his first neural network?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 44,
+    "type": "no_answer",
+    "question": "How did Maxime Labonne's team place in the Kaggle Santa competition?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 45,
+    "type": "no_answer",
+    "question": "How does Anthropic's Constitutional AI train a model without human preference labels?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 46,
+    "type": "no_answer",
+    "question": "What are the steps to deploy a RAG application on Google Cloud Vertex AI?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 47,
+    "type": "no_answer",
+    "question": "Which graph neural network course did Paul Iusztin publish on Coursera?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 101,
+    "type": "no_answer",
+    "question": "How can I make pizza?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 102,
+    "type": "no_answer",
+    "question": "What is the capital of Australia?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 103,
+    "type": "no_answer",
+    "question": "How do I write a GraphQL schema?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 104,
+    "type": "specific",
+    "question": "How does FlashAttention make transformers faster?",
+    "facts": [
+      "fusion"
+    ],
+    "links": [
+      "https://maximelabonne.substack.com/p/a-beginners-guide-to-llm-fine-tuning-4bae7d4da672"
+    ]
+  },
+  {
+    "id": 105,
+    "type": "no_answer",
+    "question": "How was DeepSeek-R1 trained?",
+    "facts": [],
+    "links": []
+  },
+  {
+    "id": 106,
+    "type": "no_answer",
+    "question": "How does speculative decoding speed up an LLM?",
+    "facts": [],
+    "links": []
+  }
+]

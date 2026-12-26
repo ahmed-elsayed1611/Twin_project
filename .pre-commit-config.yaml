@@ -8,3 +8,12 @@ repos:
     rev: v8.18.2
     hooks:
       - id: gitleaks
+  # The repository is public, so a private file has to stop here, before it leaves the computer.
+  - repo: local
+    hooks:
+      - id: privacy-check
+        name: private files, chats and phone numbers
+        entry: python3 tools/checks/privacy_check.py
+        language: system
+        pass_filenames: false
+        always_run: true
