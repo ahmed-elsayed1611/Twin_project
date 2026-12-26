@@ -5,19 +5,18 @@ name = "twin-rag-api"
 version = "0.1.0"
 requires-python = "==3.12.*"
 dependencies = [
-    "fastapi==0.110.0",
+    "fastapi==0.168.5",
     "httpx==0.27.0",
     "huggingface-hub==0.24.5",
-    "langchain==0.2.14",
-    "langchain-openai==0.1.22",
+    "langchain-openai==1.3.5",
     "loguru==0.7.2",
     "numpy==1.26.4",
     # Newer versions are too big for Vercel (1.32 failed the build).
     "onnxruntime==1.20.1",
-    "openai==1.109.1",
+    "openai==2.54.0",
     "opik==1.11.14",
     "pydantic-settings==2.2.1",
-    "pymongo==4.8.0",
+    "pymongo==4.20.3",
     "qdrant-client==1.11.0",
     "tiktoken==0.7.0",
     "tokenizers==0.19.1",
@@ -25,3 +24,7 @@ dependencies = [
 
 [tool.vercel.scripts]
 build = "python build.py"
+
+[tool.uv]
+# Opik lists litellm for its evaluation tools, which this API never runs. litellm had 24 known holes (26 Dec 2026).
+override-dependencies = ["litellm ; sys_platform == 'never'"]

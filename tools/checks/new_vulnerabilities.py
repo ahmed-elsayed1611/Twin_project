@@ -75,8 +75,8 @@ def main() -> int:
     if base is None:
         print(f"{args.project} is new, so there is nothing to compare with.")
         base = set()
-    known = head & base
-    print(f"Already on {args.base}: {len(known)} known hole(s) in {len({name for name, _ in known})} package(s).")
+    print(f"On {args.base}: {len(base)} known hole(s) in {len({name for name, _ in base})} package(s).")
+    print(f"Fixed by this change: {len(base - head)}.")
     new = sorted(head - base)
     for name, hole in new:
         print(f"NEW  {name}: {hole}")
