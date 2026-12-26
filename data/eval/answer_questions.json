@@ -163,42 +163,55 @@
     "id": 59,
     "type": "paraphrased",
     "question": "How do I create an AI that finds diamonds in Minecraft?",
-    "facts": [],
+    "facts": [
+      "MineRL"
+    ],
     "links": []
   },
   {
     "id": 60,
     "type": "paraphrased",
     "question": "How does a language model choose which word to write next?",
-    "facts": [],
+    "facts": [
+      "softmax"
+    ],
     "links": []
   },
   {
     "id": 61,
     "type": "paraphrased",
     "question": "How much graphics card memory do I need to run a 7-billion-parameter model?",
-    "facts": [],
+    "facts": [
+      "14",
+      "16"
+    ],
     "links": []
   },
   {
     "id": 5,
     "type": "simple",
     "question": "Which stages make up a production Retrieval‑Augmented Generation (RAG) pipeline?",
-    "facts": [],
+    "facts": [
+      "ingestion"
+    ],
     "links": []
   },
   {
     "id": 19,
     "type": "simple",
     "question": "How can you generate a Q&A dataset in under 30 minutes to fine-tune a specialised LLM?",
-    "facts": [],
+    "facts": [
+      "teacher"
+    ],
     "links": []
   },
   {
     "id": 31,
     "type": "simple",
     "question": "What problem does GraphSAGE address when applying graph neural networks to very large graphs?",
-    "facts": [],
+    "facts": [
+      "sampling"
+    ],
     "links": []
   },
   {

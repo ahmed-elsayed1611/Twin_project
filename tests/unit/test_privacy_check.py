@@ -39,6 +39,9 @@ def notebook(outputs):
         ("model.safetensors", "x"),
         ("notes.md", CHAT),
         ("notes.md", f"call {PHONE}"),
+        ("notes.md", "call 0100 " + "765 4321"),
+        ("notes.md", "call +20 100-" + "765-4321"),
+        ("notes.md", "call " + PHONE.translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))),
         ("train.ipynb", notebook([{"text": "a reply"}])),
     ],
 )
@@ -56,7 +59,9 @@ def test_allowed_data_passes_but_a_phone_number_in_it_does_not(problems):
     assert len(problems("public.json", f'["{PHONE}"]', allow="public.json")) == 1
 
 
-@pytest.mark.parametrize("name", [".env", "private_names.txt", "WhatsApp Chat with Someone.txt"])
+@pytest.mark.parametrize(
+    "name", [".env", "private_names.txt", "WhatsApp Chat with Someone.txt", "scorecard_votes_private.csv"]
+)
 def test_private_files_are_refused_even_when_allowed(problems, name):
     assert len(problems(name, "x", allow="*")) == 1
 

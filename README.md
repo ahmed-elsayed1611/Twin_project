@@ -236,6 +236,8 @@ Each fix has a unit test in `tests/unit/test_rag.py`.
 | 4. Reliability | The app starts exactly as on Vercel, and when a service is down it gives a clean error without internal details |
 | 5. Gate | Green only when all four are green |
 
+The repository is public, so stage 2 on GitHub runs after a file is already visible. Run `poetry run pre-commit install` once to run the same check on your computer before every commit.
+
 The workflow is reusable: another repository can call it with `uses: ahmed-elsayed1611/Twin_project/.github/workflows/checks.yaml@main`.
 
 **Monitoring with Opik.** Every RAG request is traced step by step. Getting traces to arrive at all took two fixes: the old client created trace timestamps in the year 2202, which the server rejected, and the project name had to be passed in code. The traces then showed that one step, the self-query LLM call, took about 61 seconds.

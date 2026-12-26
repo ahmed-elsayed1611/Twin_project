@@ -29,12 +29,16 @@ DATA_SUFFIXES = {
     *(".safetensors", ".gguf", ".bin", ".pt", ".pth", ".ckpt", ".mp3", ".ogg", ".opus", ".m4a", ".vcf"),
 }
 PRIVATE_NAMES = ("private_names*.txt", "whatsapp_chat*", "whatsapp chat*", "whatsapp_full_dataset*", ".env", ".env.*")
+PRIVATE_NAMES += ("*_private.*",)  # what our notebooks call files with real messages or Twin replies
 NOT_PRIVATE = {".env.example"}
 # A date, a time, a sender and a colon: "DATE, 10:00 AM - Someone: hi" (Android), "[DATE, 10:00:00 AM] Someone: hi" (iPhone).
 CHAT_LINE = re.compile(
     r"^\W*\d{1,4}\W{1,3}\d{1,2}\W{1,3}\d{2,4}[,،]? +\d{1,2}:\d{2}(?::\d{2})?\s*(?:[APap]\.?[Mm]\.?|[صم])?\]?[ -]+[^:]{1,40}: "
 )
 PHONE = re.compile(r"(?<!\d)(?:\+?20|0)?1[0125]\d{8}(?!\d)")
+# The same number with spaces or dashes: 010 1234 5678, +20 10 1234 5678. Here the 0 or +20 is needed.
+SPACED_PHONE = re.compile(r"(?<![\w.-])(?:\+20[ -]?|0)1[0125](?:[ -]?\d){8}(?![\w-])")
+WESTERN_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 # Made-up numbers that tests may use.
 MADE_UP_PHONES = {"1012345678", "1000000000"}
 
@@ -74,7 +78,9 @@ def check_file(root: Path, name: str, allowed: bool) -> list[str]:
     for number, line in enumerate(text.splitlines(), 1):
         if CHAT_LINE.search(line) and not allowed:
             found.append(f"{name}:{number}: looks like a line of a WhatsApp chat")
-        if any(phone[-10:] not in MADE_UP_PHONES for phone in PHONE.findall(line)):
+        line = line.translate(WESTERN_DIGITS)
+        phones = PHONE.findall(line) + [re.sub(r"\D", "", phone) for phone in SPACED_PHONE.findall(line)]
+        if any(phone[-10:] not in MADE_UP_PHONES for phone in phones):
             found.append(f"{name}:{number}: looks like a phone number")
 
     return found
