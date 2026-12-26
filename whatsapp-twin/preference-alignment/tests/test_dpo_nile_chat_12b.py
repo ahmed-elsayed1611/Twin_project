@@ -42,7 +42,7 @@ def session(inputs, changes=None):
     replacements = {'"/kaggle/input"': repr(str(inputs)), '"/kaggle/working"': repr(WORKING), '"/tmp/hf"': repr(WORKING + "/../hf"),
                     '"adamw_8bit"': '"adamw_torch"', "bf16=bf16, fp16=not bf16": "use_cpu=True",
                     "12 * CONFIG": "6 * CONFIG", '"gradient_accumulation_steps": 16': '"gradient_accumulation_steps": 4',
-                    "passes=1, eval_and_save_steps=3": "eval_and_save_steps=2, passes=1",
+                    'MODE = "full"  ': 'MODE = "test"  ', "passes=1, eval_and_save_steps=3": "eval_and_save_steps=2, passes=1",
                     "STOP_AT_STEP = 6": "STOP_AT_STEP = 4", '"dev": 16, "test": 16': '"dev": 8, "test": 12',
                     '"warmup_steps": 10': '"warmup_steps": 1', '"learning_rate": 2e-5': '"learning_rate": 1e-3',
                     "max_new_tokens=60": "max_new_tokens=5", "torch.cuda.reset_peak_memory_stats()": "pass"}
@@ -200,8 +200,8 @@ if __name__ == "__main__":
     full_inputs = Path(shutil.copytree(inputs, Path(tempfile.mkdtemp()) / "input"))
     os.rename(full_inputs / "sft" / "nile_chat_12b_sft_test", full_inputs / "sft" / "nile_chat_12b_sft_full")
     unused = {key: key for key in ("STOP_AT_STEP = 6",)}
-    full, text, space = session(full_inputs, {**unused, 'MODE = "test"  ': 'MODE = "full"  '})
+    full, text, space = session(full_inputs, {**unused, 'MODE = "full"  ': 'MODE = "full"  '})
     pairs = manifest["counts"]
-    check("the full mode uses every pair, twice, and never stops itself",
-          full["finished"] and full["planned_steps"] == 2 * -(-len(space["DATA"]["train"]) // 4) and full["test"]["pairs"] == len(space["DATA"]["test"]) > 12)
+    check("the full mode uses every pair once and never stops itself",
+          full["finished"] and full["planned_steps"] == -(-len(space["DATA"]["train"]) // 4) and full["test"]["pairs"] == len(space["DATA"]["test"]) > 12)
     print(f"pairs in the made-up data: {pairs}")
