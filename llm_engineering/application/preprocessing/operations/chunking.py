@@ -1,14 +1,15 @@
 import re
 from typing import Callable
 
-from langchain.text_splitter import RecursiveCharacterTextSplitter, SentenceTransformersTokenTextSplitter
-
 from llm_engineering.application.networks import EmbeddingModelSingleton
 
 embedding_model = EmbeddingModelSingleton()
 
 
 def chunk_text(text: str, chunk_size: int = 500, chunk_overlap: int = 50) -> list[str]:
+    # Only the pipelines split text. Imported here, so the online API can go without this package.
+    from langchain_text_splitters import RecursiveCharacterTextSplitter, SentenceTransformersTokenTextSplitter
+
     character_splitter = RecursiveCharacterTextSplitter(separators=["\n\n"], chunk_size=chunk_size, chunk_overlap=0)
     text_split_by_characters = character_splitter.split_text(text)
 
