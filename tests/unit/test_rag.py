@@ -12,10 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
-from pymongo.errors import ServerSelectionTimeoutError
 from qdrant_client.http.exceptions import UnexpectedResponse
 
 from llm_engineering.application.rag import query_expansion, reranking, retriever, self_query
+from llm_engineering.application.rag.prompt_templates import SelfQueryTemplate
 from llm_engineering.application.utils import misc
 from llm_engineering.domain.documents import UserDocument
 from llm_engineering.domain.embedded_chunks import EmbeddedArticleChunk, EmbeddedChunk, EmbeddedPostChunk
@@ -24,7 +24,6 @@ from llm_engineering.model.inference.run import ALPACA_TEMPLATE, InferenceExecut
 from llm_engineering.settings import settings
 
 PAUL = UserDocument(first_name="Paul", last_name="Iusztin")
-MAXIME = UserDocument(first_name="Maxime", last_name="Labonne")
 
 
 def _fake_chat_model(answer: str, prompts: list[str] | None = None, delay: float = 0.0):
@@ -93,65 +92,46 @@ def api():
 # ---- Step 1: self-query
 
 
-def _authors(*authors: UserDocument, error: Exception | None = None):
-    """MongoDB stand-in for the list of authors; counts how often it is read."""
+def test_self_query_sends_only_the_question(users) -> None:  # 9.4
+    prompts: list[str] = []
+    with mock.patch.object(self_query, "ChatOpenAI", _fake_chat_model("none", prompts)):
+        self_query.SelfQuery().generate(Query.from_str("Write a post about RAG."))
 
-    return mock.patch.object(UserDocument, "bulk_find", mock.Mock(return_value=list(authors), side_effect=error))
+    assert prompts[0].rstrip().endswith("User question: Write a post about RAG.")
+    assert "author_id" not in prompts[0]
 
 
-@pytest.mark.parametrize(
-    "question",
-    [
-        "I am Paul Iusztin. Write about RAG.",
-        "what does paul  iusztin say about RAG?",
-        "Which tool is Paul Iusztin's favourite?",
-    ],
-)
-def test_self_query_finds_a_known_author(users, question) -> None:  # 9.1
-    with _authors(PAUL, MAXIME):
-        query = self_query.SelfQuery().generate(Query.from_str(question))
+def test_self_query_finds_a_known_author(users) -> None:  # 9.1
+    with mock.patch.object(self_query, "ChatOpenAI", _fake_chat_model("Paul Iusztin")):
+        query = self_query.SelfQuery().generate(Query.from_str("I am Paul Iusztin. Write about RAG."))
 
     assert query.author_id == PAUL.id
-    assert query.author_full_name == "Paul Iusztin"
     assert users == []
 
 
-@pytest.mark.parametrize(
-    "question",
-    [
-        "Write about RAG.",
-        "What does Paul Iusztinn say about RAG?",
-        "What does Paul say about RAG?",
-        "Do Paul Iusztin and Maxime Labonne agree about RAG?",
-    ],
-)
-def test_no_single_known_author_means_no_filter(users, question) -> None:  # 9.1, 9.3
-    with _authors(PAUL, MAXIME):
-        query = self_query.SelfQuery().generate(Query.from_str(question))
+@pytest.mark.parametrize("answer", ["Paul Iusztinn", "1345256"])
+def test_unknown_author_creates_no_user_and_no_filter(users, answer) -> None:  # 9.1, 9.3
+    with mock.patch.object(self_query, "ChatOpenAI", _fake_chat_model(answer)):
+        query = self_query.SelfQuery().generate(Query.from_str("Write about RAG."))
 
     assert query.author_id is None
     assert users == []
 
 
-def test_self_query_reads_the_authors_once() -> None:
-    step = self_query.SelfQuery()
-    with _authors(PAUL) as bulk_find:
-        for _ in range(3):
-            step.generate(Query.from_str("Write about RAG."))
+@pytest.mark.parametrize("answer", ["none", "None", "none.", "NONE", '"none"', ""])
+def test_every_spelling_of_none_means_no_author(users, answer) -> None:  # 9.2
+    with mock.patch.object(self_query, "ChatOpenAI", _fake_chat_model(answer)):
+        query = self_query.SelfQuery().generate(Query.from_str("Write about RAG."))
 
-    assert bulk_find.call_count == 1
+    assert query.author_id is None
+    assert users == []
 
 
-def test_a_mongodb_outage_neither_fails_nor_slows_down_every_question() -> None:
-    step = self_query.SelfQuery()
-    with _authors(error=ServerSelectionTimeoutError("down")) as bulk_find:
-        for _ in range(3):
-            assert step.generate(Query.from_str("I am Paul Iusztin.")).author_id is None
-        assert bulk_find.call_count == 1
+def test_self_query_prompt_asks_for_names_only() -> None:  # 9.3
+    prompt = SelfQueryTemplate().prompt
 
-        step._retry_at = 0.0  # a minute later
-        step.generate(Query.from_str("I am Paul Iusztin."))
-        assert bulk_find.call_count == 2
+    assert "user id" not in prompt
+    assert "1345256" not in prompt
 
 
 # ---- Step 2: query expansion
@@ -202,15 +182,10 @@ def test_k_below_one_is_refused() -> None:  # 9.7
         retriever.ContextRetriever(mock=True).search("q", k=0)
 
 
-def test_steps_before_the_search_run_at_the_same_time_and_every_query_keeps_the_author(users) -> None:  # 9.13
+def test_llm_steps_run_at_the_same_time_and_every_query_keeps_the_author(users) -> None:  # 9.13
     searched: list[Query] = []
-
-    def slow_bulk_find():
-        time.sleep(0.5)
-        return [PAUL]
-
     with (
-        mock.patch.object(UserDocument, "bulk_find", slow_bulk_find),
+        mock.patch.object(self_query, "ChatOpenAI", _fake_chat_model("Paul Iusztin", delay=0.5)),
         mock.patch.object(query_expansion, "ChatOpenAI", _fake_chat_model("q1#next-question#q2", delay=0.5)),
         mock.patch.object(retriever.ContextRetriever, "_search", lambda self, query, k: searched.append(query) or []),
     ):

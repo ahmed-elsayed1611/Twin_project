@@ -85,7 +85,7 @@ PAGE = """<!DOCTYPE html>
     <ul class="pills" aria-label="How it works">
       <li>Hybrid search: BM25 + dense (RRF)</li>
       <li>Cross-encoder reranking</li>
-      <li>Author filter + query expansion</li>
+      <li>Self-query + query expansion</li>
       <li>Prompt-injection defence</li>
       <li>Groq gpt-oss-120b</li>
     </ul>
