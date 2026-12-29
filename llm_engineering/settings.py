@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     # Extra tries after a timeout, 429 or 5xx (the clients default to 2). 1 survives a short hiccup;
     # each try can take LLM_TIMEOUT, so a hanging LLM costs about 2 x 30 s instead of 3 x 30 s.
     LLM_MAX_RETRIES: int = 1
-    # Questions per minute from one IP address. Each /rag question makes 3 LLM calls, and Groq's free tier allows
+    # Questions per minute from one IP address. Each /rag question makes 2 LLM calls, and Groq's free tier allows
     # about 8,000 tokens a minute, so a small number keeps one user or bot from using up the quota for everyone.
     RATE_LIMIT_PER_MINUTE: int = 5
     # Behind a proxy every request seems to come from the proxy, so the visitor's IP is read from this header.
