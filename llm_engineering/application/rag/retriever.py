@@ -40,11 +40,10 @@ class ContextRetriever:
 
         query_model = Query.from_str(query)
 
-        # Self-query (MongoDB, on the first question only) and expansion (an LLM call) don't need each other's answers,
-        # so they run at the same time. Self-query gets a copy because it writes the author onto its query while
-        # expansion is reading the original.
+        # The two LLM calls don't need each other's answers, so they run at the same time. Self-query gets
+        # a copy because it writes the author onto its query while expansion is reading the original.
         # Opik keeps the current trace in a contextvar, and a new thread starts with an empty context, so without
-        # copy_context() each step became its own top-level trace. Each task needs its own copy: one Context
+        # copy_context() each LLM step became its own top-level trace. Each task needs its own copy: one Context
         # cannot be entered by two threads at once.
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
             metadata_task = executor.submit(
