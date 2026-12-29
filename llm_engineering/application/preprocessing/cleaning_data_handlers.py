@@ -14,7 +14,7 @@ from llm_engineering.domain.documents import (
     RepositoryDocument,
 )
 
-from .operations import PARAGRAPH_SEPARATOR, clean_code, clean_text
+from .operations import PARAGRAPH_SEPARATOR, clean_code, clean_text, remove_boilerplate
 
 DocumentT = TypeVar("DocumentT", bound=Document)
 
@@ -58,7 +58,8 @@ class PostCleaningHandler(CleaningDataHandler):
 
 class ArticleCleaningHandler(CleaningDataHandler):
     def clean(self, data_model: ArticleDocument) -> CleanedArticleDocument:
-        text_fields = [data_model.content.get(field) for field in ARTICLE_TEXT_FIELDS]
+        # Before clean_text, which removes the line breaks and symbols that the boilerplate is recognised by.
+        text_fields = [remove_boilerplate(data_model.content.get(field) or "") for field in ARTICLE_TEXT_FIELDS]
         title = data_model.content.get("Title")
 
         return CleanedArticleDocument(

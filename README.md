@@ -123,9 +123,6 @@ This project is still in progress.
 | RAG quality | Done: evaluation set (recall@5, MRR), hybrid search, faithfulness judge, prompt-injection defence (see [Results](#results-rag-pipeline)) |
 | RAG API deployment | Done: live on Vercel (see [Try it](#try-it-live-rag-api)) |
 
-### Next
-- Cut the self-query step that Opik traces showed as the main source of latency
-
 ## Try it: live RAG API
 
 **[Open the live demo](https://twin-rag-api.vercel.app)** and ask a question in the browser.
@@ -143,7 +140,7 @@ Or use the chat UI against it: `RAG_API_URL=https://twin-rag-api.vercel.app/rag 
 ```mermaid
 flowchart LR
     U[User question] --> API[FastAPI on Vercel<br/>rate limit · timeouts · retry]
-    API --> SQ[Self-query<br/>author filter]
+    API --> SQ[Author filter<br/>known names, no LLM]
     API --> QE[Query expansion]
     SQ --> S[Hybrid search in Qdrant<br/>BM25 + dense, RRF]
     QE --> S
@@ -161,6 +158,7 @@ Every change below was measured, not guessed. The model is `openai/gpt-oss-120b`
 | What I changed | What I measured | Result |
 |---|---|---|
 | Chunk headers (each chunk starts with its article title) + hybrid search (BM25 sparse + dense vectors, merged with RRF in Qdrant) | Retrieval on a 68-question eval set (63 answerable + 5 off-topic) | recall@5 0.89 → 0.95, MRR 0.78 → 0.83 |
+| Website text removed from the articles (menus, share buttons, comments, adverts) | The same 68 questions, top 3 chunks, no LLM steps, in-memory Qdrant | Chunks with website text: 42 of 204 → 0. The needed fact is in the chunks: 16 → 18 of 21 questions. recall@3 0.89 → 0.83, partly because a page's menu no longer counts as finding the article |
 | Rerank score threshold (optional, off by default) | Off-topic questions and recall@5 | Blocks 5 of 5 off-topic questions, but recall@5 drops 0.92 → 0.76, so it stays off |
 | `max_new_tokens` 600 → 1500 + a strict "use ONLY the CONTEXT" prompt (changed together) | Faithfulness of 10 RAG answers, graded by an LLM judge (`qwen/qwen3.8-27b` on Groq) | 6/10 → 9/10 faithful (eval v2), same judge on both runs. Truncated answers: 3 → 0 |
 | The LLM judge itself | Agreement with 10 reference labels | 9 of 10 |
@@ -169,7 +167,7 @@ Every change below was measured, not guessed. The model is `openai/gpt-oss-120b`
 | API in a local Docker container | Latency, 20 questions | p50 11.4 s, p95 21.2 s (min 6.4 s). Cold start 2 min 44 s |
 | Timeouts (LLM 30 s, MongoDB and Qdrant 5 s) + 1 retry; 504 for a timeout, 500 for other errors | The same 20 questions | 19 of 20 OK. 1 returned 504 after a DNS failure reaching Groq: the timeout and retry worked as designed |
 | Per-IP rate limit, 5 questions per minute | A 6th question inside one minute | 429 with a `Retry-After` header |
-| Token logging on every LLM call | Tokens and cost per question (3 LLM calls) | ~1,486 input + 494 output tokens. Groq free plan $0, Groq paid ~$0.84 per 1,000 questions. Details: [`notes/cost_per_question.md`](notes/cost_per_question.md) |
+| Token logging on every LLM call | Tokens and cost per question (3 LLM calls, before the self-query call was removed) | ~1,486 input + 494 output tokens. Groq free plan $0, Groq paid ~$0.84 per 1,000 questions. Details: [`notes/cost_per_question.md`](notes/cost_per_question.md) |
 
 Secrets are passed at runtime, never built into the image. Raw output: [`notes/measured_results_2026-12-03.md`](notes/measured_results_2026-12-03.md).
 
@@ -196,6 +194,7 @@ I ran the pipelines, checked the data in MongoDB and Qdrant, and fixed what I fo
 
 **Cleaning**
 - Links become `[URL]` instead of noise like `https example.com`, and paragraph breaks are kept. This also makes the post and repository splitters' `chunk_size` work: before, it had no effect because there were no breaks left to split on.
+- The text that Substack, Medium and the blog put around an article (menus, share buttons, comments, "read next" lists, the newsletter's greeting and adverts) is removed. It was 11% of all text. Run `python -m tools.reload_articles` after a change like this: the pipeline alone leaves the old chunks in Qdrant.
 - Only the title, subtitle and body are used: a stray `en` (the language field) was glued to the end of 71 of 76 articles.
 - Code from GitHub keeps its spaces and syntax (`import os` was stored as `importos`), and each file starts with its path.
 
@@ -211,7 +210,7 @@ I ran the pipelines, checked the data in MongoDB and Qdrant, and fixed what I fo
 
 Each fix has a unit test in `tests/unit/test_rag.py`.
 
-- **Self-query** never creates users, accepts any spelling of "none", asks the LLM for names only, and sends only the question.
+- **Self-query** no longer calls the LLM. It looks for the known authors' full names in the question, so it costs no tokens. It never creates users, and if MongoDB is down the search runs without an author filter.
 - **Query expansion and search**: rewrites are checked, `k` is applied per collection, and the LLM steps run in parallel.
 - **Qdrant** errors other than a missing collection are raised instead of returning empty results.
 - **Reranker**: a strict `zip` (no silently dropped results), and the model loads on first use.
@@ -240,7 +239,7 @@ The repository is public, so stage 2 on GitHub runs after a file is already visi
 
 The workflow is reusable: another repository can call it with `uses: ahmed-elsayed1611/Twin_project/.github/workflows/checks.yaml@main`.
 
-**Monitoring with Opik.** Every RAG request is traced step by step. Getting traces to arrive at all took two fixes: the old client created trace timestamps in the year 2202, which the server rejected, and the project name had to be passed in code. The traces then showed that one step, the self-query LLM call, took about 61 seconds.
+**Monitoring with Opik.** Every RAG request is traced step by step. Getting traces to arrive at all took two fixes: the old client created trace timestamps in the year 2202, which the server rejected, and the project name had to be passed in code. The traces then showed that one step, the self-query LLM call, took about 61 seconds. That step no longer calls an LLM.
 
 ## Credits
 

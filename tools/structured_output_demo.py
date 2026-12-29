@@ -3,7 +3,7 @@
 Usage: poetry run python -m tools.structured_output_demo
 
 Part 1, structured output: the model must answer with JSON that matches a Pydantic schema, so the code gets
-typed fields instead of free text to parse. Compare with SelfQuery, which asks for a bare name and strips quotes.
+typed fields instead of free text to parse. Compare with QueryExpansion, which splits free text on a separator.
 
 Part 2, function calling: the model is told about one tool, search_docs. It decides whether to call it and with
 which arguments; this code runs the tool and sends the result back; the model then writes the final answer.
