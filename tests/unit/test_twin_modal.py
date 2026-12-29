@@ -38,7 +38,7 @@ def test_modal_backend_calls_the_modal_twin(monkeypatch):
     ):
         assert api.twin_reply("ازيك") == "تمام الحمد لله"
 
-    remote.assert_called_once_with("ازيك")
+    remote.assert_called_once_with("ازيك", [])
     sagemaker.assert_not_called()
 
 
@@ -140,7 +140,7 @@ def test_modal_client_calls_the_deployed_class(monkeypatch):
 
     assert modal_twin.modal_twin_reply("hi") == modal_result()
     fake_modal.Cls.from_name.assert_called_once_with("twin-model", "Twin")
-    remote.assert_called_once_with("hi", settings.TWIN_MAX_NEW_TOKENS)
+    remote.assert_called_once_with("hi", settings.TWIN_MAX_NEW_TOKENS, [])
 
 
 def test_twin_page_is_served_and_safe(client):

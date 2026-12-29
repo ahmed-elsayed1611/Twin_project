@@ -11,10 +11,10 @@ APP_NAME = "twin-model"
 CLASS_NAME = "Twin"
 
 
-def modal_twin_reply(message: str) -> dict:
-    """The twin's raw reply plus token counts and GPU seconds, from the deployed Modal class."""
+def modal_twin_reply(message: str, history: list[dict] | None = None) -> dict:
+    """The twin's raw reply to `message` after the earlier turns in `history`, plus token counts and GPU seconds, from the deployed Modal class."""
     import modal
 
     twin = modal.Cls.from_name(APP_NAME, CLASS_NAME)()
 
-    return twin.reply.remote(message, settings.TWIN_MAX_NEW_TOKENS)
+    return twin.reply.remote(message, settings.TWIN_MAX_NEW_TOKENS, history or [])

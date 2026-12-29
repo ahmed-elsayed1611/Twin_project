@@ -126,6 +126,9 @@ class Settings(BaseSettings):
     # Modal only: its replies are sampled (temperature 0.4), so another try can turn out safe when the filter
     # rejects one. SageMaker is greedy and always gets one try. The worst case is this many times the wait.
     TWIN_REPLY_TRIES: int = 3
+    # Earlier messages the twin sees. It was trained with `--context-turns 5`, which counts the message it answers
+    # (twin_dataset_builder.py), so it never saw more than 4 before that one. 0 = no history.
+    TWIN_HISTORY_TURNS: int = 4
 
     # RAG
     TEXT_EMBEDDING_MODEL_ID: str = "sentence-transformers/all-MiniLM-L6-v2"

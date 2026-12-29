@@ -1,7 +1,9 @@
 import re
 import secrets
 import time
+import traceback
 from functools import cache
+from typing import Literal
 
 import httpx
 import openai
@@ -10,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Header
 from fastapi.responses import HTMLResponse
 from loguru import logger
 from opik import opik_context
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pymongo.errors import PyMongoError
 from qdrant_client.http.exceptions import ResponseHandlingException
 
@@ -27,6 +29,7 @@ from llm_engineering.model.inference import (
     LLMInferenceSagemakerEndpoint,
     TwinReplyExecutor,
 )
+from llm_engineering.model.inference.history import recent_turns
 from llm_engineering.model.inference.modal_twin import modal_twin_reply
 from llm_engineering.model.inference.name_guard import find_names
 from llm_engineering.model.inference.reply_filter import safe_reply
@@ -111,8 +114,18 @@ def is_not_covered(answer: str) -> bool:
     return says_not_covered and not re.search(r"\[\d+\]", answer)
 
 
+class Turn(BaseModel):
+    """One earlier message: "user" is the other person, "assistant" is the twin. No other role is accepted, so a
+    caller can't replace the system message."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=2000)
+
+
 class ReplyRequest(BaseModel):
     message: str
+    # Oldest first, without `message` itself. The caller keeps the chat: this API never stores it.
+    history: list[Turn] = Field(default_factory=list, max_length=50)
 
 
 class ReplyResponse(BaseModel):
@@ -205,18 +218,20 @@ def rag_endpoint(request: QueryRequest):
         raise error_response(e, "Internal error while answering the query.") from e
 
 
-def twin_reply(message: str) -> str:
+def twin_reply(message: str, history: list[dict] | None = None) -> str:
     """My WhatsApp twin's reply. No retrieval: the twin was fine-tuned on conversations, not on RAG context.
 
+    `history` is the chat before `message`, oldest first; the twin sees its last TWIN_HISTORY_TURNS turns.
     Not traced with Opik: a trace would send the message and the reply to Comet, and the twin learned from private
     chats. Only timing, token counts and the filter's outcome are logged, never the text.
     """
     started = time.perf_counter()
     stats: dict = {}
+    turns = recent_turns(history or [], settings.TWIN_HISTORY_TURNS)
 
     def generate() -> str:
         if settings.TWIN_BACKEND == "modal":
-            result = modal_twin_reply(message)
+            result = modal_twin_reply(message, turns)
             for key in ("input_tokens", "output_tokens", "seconds"):
                 if key in result:
                     stats[key] = stats.get(key, 0) + result[key]  # added up over all tries
@@ -226,16 +241,17 @@ def twin_reply(message: str) -> str:
             endpoint_name=settings.SAGEMAKER_ENDPOINT_INFERENCE, inference_component_name=None
         )
 
-        return TwinReplyExecutor(llm, message).execute()
+        return TwinReplyExecutor(llm, message, history=turns).execute()
 
     # Modal samples, so a rejected reply is worth another try. SageMaker is greedy: it would repeat the same reply.
     tries = settings.TWIN_REPLY_TRIES if settings.TWIN_BACKEND == "modal" else 1
     # find_names blocks name lists and full names (the 18 Dec leak); the filter then answers with a fallback.
     reply, outcome = safe_reply(generate, find_names=find_names, tries=tries)
     logger.info(
-        "Twin reply: backend={} total_s={:.2f} gpu_s={} input_tokens={} output_tokens={} attempts={} fallback={} "
-        "problems={}",
+        "Twin reply: backend={} history_turns={} total_s={:.2f} gpu_s={} input_tokens={} output_tokens={} attempts={} "
+        "fallback={} problems={}",
         settings.TWIN_BACKEND,
+        len(turns),
         time.perf_counter() - started,
         stats.get("seconds"),
         stats.get("input_tokens"),
@@ -260,8 +276,11 @@ def require_twin_key(x_api_key: str | None = Header(default=None)) -> None:
 @app.post("/reply", response_model=ReplyResponse, dependencies=[Depends(require_twin_key), Depends(rate_limit)])
 def reply_endpoint(request: ReplyRequest):
     try:
-        return {"reply": twin_reply(message=request.message)}
+        history = [turn.model_dump() for turn in request.history]
+
+        return {"reply": twin_reply(message=request.message, history=history)}
     except Exception as e:
-        logger.exception("The reply request failed.")
+        # Not logger.exception: loguru prints the variables of every frame, here the private chat itself.
+        logger.error("The reply request failed.\n{}", traceback.format_exc())
 
         raise error_response(e, "Internal error while replying.") from e

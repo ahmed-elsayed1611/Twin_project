@@ -123,19 +123,24 @@ class TwinReplyExecutor:
     """Gets my WhatsApp twin's reply to one message from Contact.
 
     The book's InferenceExecutor writes LinkedIn posts from RAG context in the Alpaca format. My twin was fine-tuned
-    on something else: a fixed system message, Contact's message as the user turn and my reply as the assistant turn,
-    in ChatML. This builds exactly that prompt with the twin's own chat template and stops at the end of my turn.
+    on something else: a fixed system message, up to 4 earlier turns, Contact's message as the user turn and my reply
+    as the assistant turn, in ChatML. This builds exactly that prompt with the twin's own chat template and stops at the end of my turn.
     """
 
-    def __init__(self, llm: Inference, message: str, tokenizer=None) -> None:
+    def __init__(self, llm: Inference, message: str, tokenizer=None, history: list[dict] | None = None) -> None:
         self.llm = llm
         self.message = message
         self.tokenizer = tokenizer
+        self.history = history or []
 
     def execute(self) -> str:
         tokenizer = self.tokenizer or twin_tokenizer()
         prompt = tokenizer.apply_chat_template(
-            [{"role": "system", "content": settings.TWIN_SYSTEM_MESSAGE}, {"role": "user", "content": self.message}],
+            [
+                {"role": "system", "content": settings.TWIN_SYSTEM_MESSAGE},
+                *self.history,
+                {"role": "user", "content": self.message},
+            ],
             tokenize=False,
             add_generation_prompt=True,
         )

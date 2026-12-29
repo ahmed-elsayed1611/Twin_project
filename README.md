@@ -250,7 +250,8 @@ Architecture and core implementation based on [*LLM Engineer's Handbook*](https:
 
 The twin (NileChat-3B, LoRA SFT + DPO) now runs on Modal (`deploy/modal_twin.py`) behind `POST /reply`, which needs the
 owner's `X-API-Key`. It has no public URL, its chats are not traced to Opik, and every reply passes the reply filter.
-Private chat page: `/twin` (key kept in the browser tab only). NileChat's licence allows research use only.
+Private chat page: `/twin` (key kept in the browser tab only). It sends the chat so far with every message, and the
+twin sees the last 4 turns (`TWIN_HISTORY_TURNS`), as in training. The API never stores or logs the chat. NileChat's licence allows research use only.
 
 Measured 18 Dec 2026 on 20 neutral test messages (`modal run deploy/modal_twin.py`), 40 new tokens max, greedy:
 

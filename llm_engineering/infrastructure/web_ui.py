@@ -301,6 +301,10 @@ TWIN_PAGE = """<!DOCTYPE html>
 
 <script>
 const KEY = "twin-key";
+// The chat so far, sent along so the twin knows what came before. Only in this page's memory: a reload, closing the
+// tab or Lock forgets it. The server picks how many of these turns the twin sees.
+const MAX_TURNS = 20;
+let turns = [];
 const keyForm = document.getElementById("keyForm");
 const chatBox = document.getElementById("chatBox");
 const chat = document.getElementById("chat");
@@ -347,11 +351,13 @@ keyForm.addEventListener("submit", (e) => {
 
 document.getElementById("lock").addEventListener("click", () => {
   sessionStorage.removeItem(KEY);
+  turns = [];
   chat.replaceChildren();
   show(false);
 });
 
 async function talk(text) {
+  const current = turns;  // Lock replaces the list, so a reply that arrives after it belongs to a forgotten chat
   send.disabled = true;
   const started = performance.now();
   const timer = setInterval(() => {
@@ -364,9 +370,10 @@ async function talk(text) {
     const res = await fetch("/reply", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-API-Key": sessionStorage.getItem(KEY) || "" },
-      body: JSON.stringify({ message: text }),
+      body: JSON.stringify({ message: text, history: turns.slice(-MAX_TURNS) }),
     });
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    if (current !== turns) return;
     if (res.status === 401) {
       sessionStorage.removeItem(KEY);
       error("Wrong key. Unlock again.");
@@ -382,7 +389,11 @@ async function talk(text) {
       error("Server error (HTTP " + res.status + "). Try again.");
     } else {
       const data = await res.json();
-      bubble("twin", data.reply || "", seconds + " s");
+      if (current !== turns) return;
+      const reply = data.reply || "";
+      bubble("twin", reply, seconds + " s");
+      // Only answered messages count: one that failed never reached the twin.
+      turns.push({ role: "user", content: text }, { role: "assistant", content: reply });
     }
   } catch {
     error("Could not reach the server.");
@@ -397,7 +408,7 @@ async function talk(text) {
 msgForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const text = msg.value.trim();
-  if (!text) return;
+  if (!text || send.disabled) return;  // one message at a time, or the turns would mix
   bubble("me", text);
   msg.value = "";
   talk(text);
