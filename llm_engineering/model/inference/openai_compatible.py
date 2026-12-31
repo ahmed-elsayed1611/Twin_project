@@ -1,5 +1,6 @@
 from openai import OpenAI
 
+from llm_engineering.application.utils.token_usage import record_tokens
 from llm_engineering.domain.inference import Inference
 from llm_engineering.settings import settings
 
@@ -37,5 +38,6 @@ class LLMInferenceOpenAICompatible(Inference):
 
     def inference(self) -> list[dict]:
         response = self.client.chat.completions.create(model=self.model_id, **self.payload)
+        record_tokens("answer", response.usage.model_dump() if response.usage else None)
 
         return [{"generated_text": response.choices[0].message.content or ""}]

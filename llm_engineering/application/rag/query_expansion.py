@@ -4,6 +4,7 @@ import opik
 from langchain_openai import ChatOpenAI
 from loguru import logger
 
+from llm_engineering.application.utils.token_usage import record_tokens
 from llm_engineering.domain.queries import Query
 from llm_engineering.settings import settings
 
@@ -33,6 +34,7 @@ class QueryExpansion(RAGStep):
         chain = prompt | model
 
         response = chain.invoke({"question": query.content})
+        record_tokens("query_expansion", response.response_metadata.get("token_usage"))
         result = response.content.strip()
 
         separator = query_expansion_template.separator
