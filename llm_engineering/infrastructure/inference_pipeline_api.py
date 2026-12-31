@@ -30,6 +30,7 @@ from llm_engineering.model.inference import (
     LLMInferenceSagemakerEndpoint,
     TwinReplyExecutor,
 )
+from llm_engineering.model.inference.girl_check import prefer_neutral
 from llm_engineering.model.inference.history import recent_turns
 from llm_engineering.model.inference.modal_twin import modal_twin_reply
 from llm_engineering.model.inference.name_guard import find_names
@@ -254,10 +255,13 @@ def twin_reply(message: str, history: list[dict] | None = None) -> str:
     # Modal samples, so a rejected reply is worth another try. SageMaker is greedy: it would repeat the same reply.
     tries = settings.TWIN_REPLY_TRIES if settings.TWIN_BACKEND == "modal" else 1
     # find_names blocks name lists and full names (the 18 Dec leak); the filter then answers with a fallback.
-    reply, outcome = safe_reply(generate, find_names=find_names, tries=tries)
+    if settings.TWIN_AVOID_GIRL:
+        reply, outcome = prefer_neutral(lambda: safe_reply(generate, find_names=find_names, tries=1), tries=tries)
+    else:
+        reply, outcome = safe_reply(generate, find_names=find_names, tries=tries)
     logger.info(
         "Twin reply: backend={} history_turns={} total_s={:.2f} gpu_s={} input_tokens={} output_tokens={} attempts={} "
-        "fallback={} problems={}",
+        "fallback={} problems={} girl_tries={} still_girl={}",
         settings.TWIN_BACKEND,
         len(turns),
         time.perf_counter() - started,
@@ -267,6 +271,8 @@ def twin_reply(message: str, history: list[dict] | None = None) -> str:
         outcome["attempts"],
         outcome["fallback"],
         outcome["rejected"],
+        outcome.get("girl_tries"),
+        outcome.get("still_girl"),
     )
 
     return reply
