@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     # Set it only where the proxy overwrites the header itself, or a client can invent an IP. None = no proxy.
     CLIENT_IP_HEADER: str | None = None
 
+    # Redis: saved answers for repeated questions. None = no cache.
+    REDIS_URL: str | None = None
+    # A saved answer is deleted after this long, so a new article shows up within an hour.
+    CACHE_SECONDS: int = 3600
+
     # Huggingface API
     HUGGINGFACE_ACCESS_TOKEN: str | None = None
 
