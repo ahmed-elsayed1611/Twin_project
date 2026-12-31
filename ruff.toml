@@ -9,6 +9,8 @@ extend-exclude = [
     "whatsapp-twin",
     # An exact copy of whatsapp-twin/tools/reply_filter.py (a test keeps them equal), so it follows that style.
     "llm_engineering/model/inference/reply_filter.py",
+    # The same for whatsapp-twin/tools/girl_check.py.
+    "llm_engineering/model/inference/girl_check.py",
 ]
 
 [lint]

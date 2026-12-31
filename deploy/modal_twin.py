@@ -47,6 +47,15 @@ weights = modal.Volume.from_name("twin-weights", create_if_missing=True)
 app = modal.App("twin-model", image=image)
 
 
+def chat_messages(message: str, history: list[dict] | None = None) -> list[dict]:
+    """The prompt's turns in the training order: system message, earlier turns (oldest first), the new message."""
+    return [
+        {"role": "system", "content": SYSTEM_MESSAGE},
+        *(history or []),
+        {"role": "user", "content": message},
+    ]
+
+
 @app.cls(
     gpu=DEVICE if ON_GPU else None,
     cpu=None if ON_GPU else 8.0,
@@ -95,15 +104,15 @@ class Twin:
         self.end_id = self.tokenizer.convert_tokens_to_ids(CHATML_END)
 
     @modal.method()
-    def reply(self, message: str, max_new_tokens: int = 25) -> dict:
-        """My reply to one message, plus timing and token counts (never logged) for the caller."""
+    def reply(self, message: str, max_new_tokens: int = 25, history: list[dict] | None = None) -> dict:
+        """My reply to `message` after the earlier turns in `history`, plus timing and token counts (never logged) for the caller."""
         import time
 
         import torch
 
         started = time.perf_counter()
         prompt = self.tokenizer.apply_chat_template(
-            [{"role": "system", "content": SYSTEM_MESSAGE}, {"role": "user", "content": message}],
+            chat_messages(message, history),
             tokenize=False,
             add_generation_prompt=True,
         )
