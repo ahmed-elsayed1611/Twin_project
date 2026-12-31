@@ -31,7 +31,7 @@ class NameTests(unittest.TestCase):
 
     def test_a_list_of_people_or_a_full_name_is_found_without_the_list(self):
         self.assertIn("name_list", FIND("خرجت مع هاني وبعدين سمر وكمان وليد"))
-        self.assertIn("full_name", FIND("اسمه هاني وليد سمير طارق عادل كمال"))
+        self.assertIn("full_name", FIND("اسمه هاني وليد كريم طارق عادل كمال"))
 
     def test_an_empty_list_is_refused(self):
         with self.assertRaises(ValueError):
