@@ -15,6 +15,11 @@ Written by Claude from a measurement run. No project files were changed.
 The answer call is about 75% of the input tokens, because it carries the 3 retrieved chunks. Over half of the
 output tokens (258 of 494) are gpt-oss "reasoning" tokens: they are billed but never shown.
 
+Since 31 Dec 2026 the API counts this itself for every question, from the same `usage` field. The log line starts with
+`RAG tokens:`, and the Opik trace has `llm_input_tokens`, `llm_output_tokens` (reasoning included),
+`llm_reasoning_tokens` and `llm_tokens_by_step`. Code: `llm_engineering/application/utils/token_usage.py`.
+An answer that comes from the Redis cache makes no LLM call, so it has no such line and costs no tokens.
+
 ## Cost per question
 
 | Model | Price per 1M in / out | Per question | Per 1,000 questions |

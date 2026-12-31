@@ -17,6 +17,7 @@ from qdrant_client.http.exceptions import ResponseHandlingException
 from llm_engineering import settings
 from llm_engineering.application.rag.retriever import ContextRetriever
 from llm_engineering.application.utils import misc
+from llm_engineering.application.utils.token_usage import TokenUsage, count_tokens, record_tokens
 from llm_engineering.domain.embedded_chunks import EmbeddedChunk
 from llm_engineering.infrastructure.answer_cache import get_answer, save_answer
 from llm_engineering.infrastructure.opik_utils import configure_opik
@@ -135,6 +136,7 @@ def call_llm_service(query: str, context: str | None) -> str:
         llm = LLMInferenceSagemakerEndpoint(
             endpoint_name=settings.SAGEMAKER_ENDPOINT_INFERENCE, inference_component_name=None
         )
+        record_tokens("answer", None)  # SageMaker reports no token counts
     answer = InferenceExecutor(llm, query, context).execute()
 
     return answer
@@ -146,6 +148,37 @@ def rag(query: str) -> str:
 
 @opik.track(name="rag")
 def rag_with_sources(query: str) -> tuple[str, list[Source]]:
+    with count_tokens() as usage:
+        try:
+            return _answer_with_sources(query)
+        finally:
+            # Also after an error: the calls that did succeed were billed.
+            report_tokens(usage)
+
+
+def report_tokens(usage: TokenUsage) -> None:
+    """Writes the question's real input and output tokens to the log and to its Opik trace. Never the text."""
+
+    logger.info(
+        "RAG tokens: input={} output={} reasoning={} complete={} steps={}",
+        usage.total("input"),
+        usage.total("output"),
+        usage.total("reasoning"),
+        usage.complete,
+        usage.steps,
+    )
+    opik_context.update_current_trace(
+        metadata={
+            "llm_input_tokens": usage.total("input"),
+            "llm_output_tokens": usage.total("output"),
+            "llm_reasoning_tokens": usage.total("reasoning"),
+            "llm_tokens_complete": usage.complete,
+            "llm_tokens_by_step": usage.steps,
+        }
+    )
+
+
+def _answer_with_sources(query: str) -> tuple[str, list[Source]]:
     documents = get_retriever().search(query, k=3)
     if not documents:
         logger.warning("No context was retrieved for the query. Answering without calling the model.")

@@ -3,6 +3,7 @@ from langchain_openai import ChatOpenAI
 from loguru import logger
 
 from llm_engineering.application import utils
+from llm_engineering.application.utils.token_usage import record_tokens
 from llm_engineering.domain.documents import UserDocument
 from llm_engineering.domain.queries import Query
 from llm_engineering.settings import settings
@@ -33,6 +34,7 @@ class SelfQuery(RAGStep):
         chain = prompt | model
 
         response = chain.invoke({"question": query.content})
+        record_tokens("self_query", response.response_metadata.get("token_usage"))
         user_full_name = response.content.strip("\n \"'.")
 
         if user_full_name.lower() in NO_AUTHOR_ANSWERS:
