@@ -4,9 +4,11 @@
 
 "ollama run" shows whatever the model writes. This program asks Ollama itself, runs the live Twin's reply filter, and
 shows only a reply that passed. A rejected reply is generated again, up to 3 times, then a stock answer is shown.
-Without a names list it doesn't start. Nothing is written to disk, and a rejected reply is never printed.
+A reply that
+talks to a girl is tried again too, within the same 3 tries (--allow-girl turns this off, for faster replies). Without a
+names list it doesn't start. Nothing is written to disk, and a rejected reply is never printed.
 
-Standard library only. It needs reply_filter.py, private_names_lib.py and people_guard.py in the same folder.
+Standard library only. It needs reply_filter.py, girl_check.py, private_names_lib.py and people_guard.py in the same folder.
 """
 
 import argparse
@@ -18,6 +20,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
+from girl_check import prefer_neutral
 from people_guard import find_people
 from private_names_lib import compile_name_patterns, find_private_names, load_private_names
 from reply_filter import safe_reply
@@ -60,10 +63,15 @@ def ask_ollama(messages: list[dict], model: str, url: str) -> str:
         return json.load(response)["message"]["content"]
 
 
-def answer(history: list[dict], message: str, ask: Callable[[list[dict]], str], find_names, tries: int = 3) -> tuple[str, dict]:
-    """A safe reply to `message`. Adds both to `history`, so the model never sees its own rejected replies."""
+def answer(history: list[dict], message: str, ask: Callable[[list[dict]], str], find_names, tries: int = 3,
+           avoid_girl: bool = True) -> tuple[str, dict]:
+    """A safe reply to `message`, if possible one that doesn't talk to a girl. Adds both to `history`, so the model never sees its own rejected replies."""
     messages = history[-HISTORY_MESSAGES:] + [{"role": "user", "content": message}]
-    reply, outcome = safe_reply(lambda: ask(messages), find_names=find_names, tries=tries)
+
+    def attempt(tries: int = 1) -> tuple[str, dict]:
+        return safe_reply(lambda: ask(messages), find_names=find_names, tries=tries)
+
+    reply, outcome = prefer_neutral(attempt, tries=tries) if avoid_girl else attempt(tries)
     history += [messages[-1], {"role": "assistant", "content": reply}]
     return reply, outcome
 
@@ -73,6 +81,7 @@ def main() -> int:
     parser.add_argument("--names", type=Path, default=Path(__file__).with_name("private_names.txt"))
     parser.add_argument("--model", default="twin-12b")
     parser.add_argument("--url", default="http://127.0.0.1:11434")
+    parser.add_argument("--allow-girl", action="store_true", help="don't retry replies that talk to a girl (faster)")
     parser.add_argument("--once", help="answer this one message and stop")
     args = parser.parse_args()
     for stream in (sys.stdin, sys.stdout, sys.stderr):
@@ -100,7 +109,8 @@ def main() -> int:
         if not message:
             continue
         try:
-            reply, outcome = answer(history, message, lambda messages: ask_ollama(messages, args.model, args.url), find_names)
+            reply, outcome = answer(history, message, lambda messages: ask_ollama(messages, args.model, args.url), find_names,
+                                    avoid_girl=not args.allow_girl)
         except KeyboardInterrupt:
             return 0
         except (OSError, KeyError, ValueError) as error:
@@ -112,6 +122,8 @@ def main() -> int:
         if outcome["rejected"]:
             reasons = ", ".join(sorted({reason for found in outcome["rejected"] for reason in found}))
             print(f"[filter: stopped {len(outcome['rejected'])} replies ({reasons}){'; this is a stock answer' if outcome['fallback'] else ''}]")
+        if outcome.get("girl_tries"):
+            print(f"[girl check: flagged {outcome['girl_tries']} replies{'; showing the last one' if outcome['still_girl'] else ''}]")
         if args.once:
             return 0
 

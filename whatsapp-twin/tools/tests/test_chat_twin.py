@@ -56,6 +56,20 @@ class AnswerTests(unittest.TestCase):
             answer(history, f"رسالة {number}", lambda messages: seen.append(messages) or "تمام", FIND)
         self.assertEqual([m["content"] for m in seen[-1]], ["رسالة 1", "تمام", "رسالة 2", "تمام", "رسالة 3"])
 
+    def test_a_reply_that_talks_to_a_girl_is_tried_again(self):
+        replies = iter(["انتي فين؟", "انت فين؟"])
+        reply, outcome = answer([], "ازيك", lambda messages: next(replies), FIND)
+        self.assertEqual((reply, outcome["girl_tries"], outcome["still_girl"]), ("انت فين؟", 1, False))
+
+    def test_the_girl_check_never_lets_a_name_through(self):
+        replies = iter(["انتي فين؟", "انتي مع اسامه؟", "كنت مع اسامه"])
+        reply, outcome = answer([], "ازيك", lambda messages: next(replies), FIND)
+        self.assertEqual((reply, outcome["still_girl"], len(outcome["rejected"])), ("انتي فين؟", True, 2))
+
+    def test_the_girl_check_can_be_turned_off(self):
+        replies = iter(["انتي مع اسامه؟", "انتي فين؟"])
+        self.assertEqual(answer([], "ازيك", lambda messages: next(replies), FIND, avoid_girl=False)[0], "انتي فين؟")
+
 
 class ProgramTests(unittest.TestCase):
     def test_it_does_not_start_without_names(self):
