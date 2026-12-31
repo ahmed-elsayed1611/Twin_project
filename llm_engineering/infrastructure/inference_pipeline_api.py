@@ -18,6 +18,7 @@ from llm_engineering import settings
 from llm_engineering.application.rag.retriever import ContextRetriever
 from llm_engineering.application.utils import misc
 from llm_engineering.domain.embedded_chunks import EmbeddedChunk
+from llm_engineering.infrastructure.answer_cache import get_answer, save_answer
 from llm_engineering.infrastructure.opik_utils import configure_opik
 from llm_engineering.infrastructure.rate_limit import rate_limit
 from llm_engineering.infrastructure.web_ui import PAGE, TWIN_PAGE
@@ -195,9 +196,16 @@ def twin_page() -> str:
 @app.post("/rag", response_model=QueryResponse, dependencies=[Depends(rate_limit)])
 def rag_endpoint(request: QueryRequest):
     try:
-        answer, sources = rag_with_sources(query=request.query)
+        saved = get_answer(request.query)
+        if saved:
+            return saved
 
-        return {"answer": answer, "sources": sources}
+        answer, sources = rag_with_sources(query=request.query)
+        response = {"answer": answer, "sources": [source.model_dump() for source in sources]}
+        if sources:  # "I don't know" is not saved: a new article may answer it
+            save_answer(request.query, response)
+
+        return response
     except Exception as e:
         # The details stay in the server log; the caller must not see hosts, URLs or credentials.
         logger.exception("The RAG request failed.")

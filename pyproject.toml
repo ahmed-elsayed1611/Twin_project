@@ -28,6 +28,7 @@ chromedriver-autoinstaller = "^0.6.4"
 
 # Feature engineering
 qdrant-client = "^1.8.0"
+redis = "^8.2.1"
 langchain = "^0.2.11"
 sentence-transformers = "^3.0.0"
 
