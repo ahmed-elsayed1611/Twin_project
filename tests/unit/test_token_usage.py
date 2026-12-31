@@ -10,6 +10,7 @@ import openai
 import pytest
 
 from llm_engineering.application.rag import retriever
+from llm_engineering.application.utils.token_usage import count_tokens, record_tokens
 from llm_engineering.infrastructure import inference_pipeline_api as api
 from llm_engineering.settings import settings
 
@@ -135,6 +136,15 @@ def test_missing_counts_are_marked_and_do_not_break_the_answer(ask, groq) -> Non
 
     assert trace["llm_tokens_complete"] is False
     assert trace["llm_input_tokens"] == 0
+
+
+@pytest.mark.parametrize("usage", [None, {}, {"prompt_tokens": 5}, {"prompt_tokens": 5, "completion_tokens": None}])
+def test_a_partial_report_is_marked_and_raises_nothing(usage) -> None:
+    with count_tokens() as counter:
+        record_tokens("answer", usage)
+
+    assert counter.complete is False
+    assert counter.steps == {}
 
 
 def test_two_visitors_at_once_do_not_share_a_count(ask) -> None:

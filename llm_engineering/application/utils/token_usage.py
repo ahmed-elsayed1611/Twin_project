@@ -23,13 +23,16 @@ class TokenUsage:
         """`usage` is the block of that name in an OpenAI-compatible reply."""
 
         with self._lock:
-            if not usage:
-                self.complete = False  # the provider didn't report them: the totals are too low
+            usage = usage or {}
+            input_tokens, output_tokens = usage.get("prompt_tokens"), usage.get("completion_tokens")
+            if input_tokens is None or output_tokens is None:
+                # The provider didn't report them: the totals are too low. The visitor still gets the answer.
+                self.complete = False
                 return
 
             tokens = self.steps.setdefault(step, {"input": 0, "output": 0, "reasoning": 0})
-            tokens["input"] += usage["prompt_tokens"]
-            tokens["output"] += usage["completion_tokens"]
+            tokens["input"] += input_tokens
+            tokens["output"] += output_tokens
             # The model's hidden thinking. It is billed as output and already included in completion_tokens.
             details = usage.get("completion_tokens_details") or {}
             tokens["reasoning"] += details.get("reasoning_tokens") or 0
