@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat with the Twin</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e4e4df;
+    --accent: #2f5bd3; --on-accent: #ffffff; --error: #b42318; --error-soft: #fdecea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --card: #1e1e1c; --text: #ececea; --muted: #9a9a94; --line: #2e2e2b;
+      --accent: #7c9cf0; --on-accent: #10131c; --error: #f08a80; --error-soft: #3a1d1a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+    font: 16px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  header, form, #chat { width: 100%; max-width: 720px; margin: 0 auto; padding: 14px 20px; }
+  header { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+  h1 { flex: 1; margin: 0; font-size: 1.1rem; }
+  button, textarea { font: inherit; border-radius: 12px; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #new { padding: 5px 14px; color: var(--text); background: none; border: 1px solid var(--line); }
+  #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  #empty { margin: auto; text-align: center; color: var(--muted); }
+  .bubble { max-width: 80%; padding: 9px 14px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .me { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
+  .twin { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .note { align-self: flex-start; margin-top: -4px; font-size: .85rem; color: var(--muted); }
+  .wait { color: var(--muted); }
+  .error { align-self: stretch; max-width: none; color: var(--error); background: var(--error-soft); }
+  form { display: flex; gap: 10px; align-items: flex-end; border-top: 1px solid var(--line); }
+  textarea { flex: 1; height: 50px; max-height: 160px; padding: 11px 14px; resize: none; color: var(--text); background: var(--card); border: 1px solid var(--line); }
+  #send { height: 50px; padding: 0 22px; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; }
+</style>
+</head>
+<body>
+<header><h1>Twin</h1><button id="new" type="button">New chat</button></header>
+<div id="chat" role="log" aria-live="polite"></div>
+<form id="form">
+  <textarea id="text" dir="auto" maxlength="4000" placeholder="اكتب رسالة" aria-label="Message"></textarea>
+  <button id="send">Send</button>
+</form>
+<script>
+const chat = document.getElementById("chat"), form = document.getElementById("form"), text = document.getElementById("text");
+const send = document.getElementById("send"), fresh = document.getElementById("new");
+const CLOSED = "This chat has stopped. Double-click chat-page.bat to open it again.";
+let waiting = false, timer = 0;
+
+function add(kind, words) {
+  document.getElementById("empty")?.remove();
+  const box = document.createElement("div");
+  box.className = kind;
+  box.dir = "auto";
+  box.textContent = words;
+  chat.append(box);
+  chat.scrollTop = chat.scrollHeight;
+  return box;
+}
+function start() {
+  chat.replaceChildren();
+  add("", "The name filter is on. A reply can take from half a minute to over two minutes.").id = "empty";
+  text.focus();
+}
+function setWaiting(on) { waiting = send.disabled = fresh.disabled = on; }
+async function post(path, data) {
+  const answer = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+  return [answer.ok, await answer.json()];
+}
+function noteFor(data) {
+  const notes = [];
+  if (data.stopped) notes.push(`Filter stopped ${data.stopped} ${data.stopped === 1 ? "reply" : "replies"} (${data.reasons.join(", ").replaceAll("_", " ")})`
+    + (data.stock ? ". This is a stock answer." : "."));
+  if (data.still_girl) notes.push("Every safe try talked to a girl, so this is the last one.");
+  else if (data.girl) notes.push(`Tried again ${data.girl === 1 ? "once" : data.girl + " times"}: the reply talked to a girl.`);
+  return notes.join(" ");
+}
+async function submit() {
+  const message = text.value.trim();
+  if (!message || waiting) return;
+  setWaiting(true);
+  text.value = "";
+  const mine = add("bubble me", message), box = add("bubble twin wait", "Writing… 0 s"), began = Date.now();
+  timer = setInterval(() => { box.textContent = `Writing… ${Math.round((Date.now() - began) / 1000)} s`; }, 1000);
+  let ok = false, data = {error: CLOSED};
+  try { [ok, data] = await post("/reply", {message}); } catch {}
+  clearInterval(timer);
+  box.remove();
+  if (ok) {
+    add("bubble twin", data.reply);
+    const note = noteFor(data);
+    if (note) add("note", note);
+  } else {
+    mine.remove();
+    add("bubble error", data.error);
+    if (!text.value) text.value = message;
+  }
+  setWaiting(false);
+  text.focus();
+}
+form.addEventListener("submit", event => { event.preventDefault(); submit(); });
+text.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(); }
+});
+fresh.addEventListener("click", async () => {
+  try { await post("/new", {}); start(); } catch { add("bubble error", CLOSED); }
+});
+async function ping() {
+  try { return (await (await fetch("/ping")).json()).problem; } catch { return ""; }
+}
+start();
+ping().then(problem => { if (problem) add("bubble error", problem); });
+setInterval(ping, 20000);
+</script>
+</body>
+</html>
