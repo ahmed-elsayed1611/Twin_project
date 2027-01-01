@@ -43,6 +43,14 @@ class ProblemTests(unittest.TestCase):
         self.assertIn("repeated_text", problems("و بقرا كتب و بقرا كتب\nلا\nلا\nلا"))
         self.assertIn("repeated_text", problems("مش مش مش مش"))
 
+    def test_phone_numbers_written_with_spaces_or_dashes_are_found(self):
+        for number in ("010 1234 5678", "010-1234-5678", "+20 10 1234 5678", "٠١٠ ١٢٣ ٤٥ ٦٧٨", "010.1234.5678"):
+            self.assertIn("long_number", problems(f"كلمني على {number}"), number)
+
+    def test_times_prices_scores_and_dates_are_not_phone_numbers(self):
+        for text in ("المحاضرة 10 لـ 12", "السعر 12,500 جنيه", "جبت 85 من 100", "يوم 15/1/2027", "من 2025 - 2026"):
+            self.assertEqual(problems(text), [], text)
+
     def test_short_numbers_and_normal_emphasis_are_allowed(self):
         self.assertEqual(problems("هجيلك الساعه 3 ولا 12"), [])
         self.assertEqual(problems("بحب القهوه جدااااا"), [])
