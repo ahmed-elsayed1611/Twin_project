@@ -15,7 +15,7 @@ from typing import Callable, Optional, Sequence
 
 # A placeholder from the redaction, with the vocative "يا" before it ("يا [NAME]" -> "").
 PLACEHOLDER = re.compile(r"\s*(?:يا\s*)?\[(?:NAME|PHONE|EMAIL|URL|NUMBER|CREDENTIAL|REDACTED)\]")
-LONG_NUMBER = re.compile(r"[0-9٠-٩]{6,}")          # phone-like, code-like or account-like
+LONG_NUMBER = re.compile(r"[0-9٠-٩]{6,}|[0-9٠-٩](?:[ .\-]?[0-9٠-٩]){7,}")  # phone, code or account, also with spaces
 REPEATED_CHARACTER = re.compile(r"(.)\1{7,}")       # the same character 8+ times in a row
 REPEATED_WORD = re.compile(r"(\S+)(?:\s+\1){3,}")   # the same word 4+ times in a row
 FALLBACKS = ("مش هقولك 😂", "سيبك من الموضوع ده", "بعدين نتكلم")
